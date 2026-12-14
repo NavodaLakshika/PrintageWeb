@@ -547,12 +547,23 @@ export function VideoShowcaseSection({
                           : "h-[310px] w-[215px] opacity-90 shadow-[0_14px_34px_rgba(11,34,20,0.14)] ring-1 ring-slate-300/60 hover:opacity-100 sm:h-[365px] sm:w-[260px]"
                       )}
                     >
-                      <img
-                        src={video.posterUrl}
-                        alt={video.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      {video.posterUrl ? (
+                        <img
+                          src={video.posterUrl}
+                          alt={video.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <video
+                          src={`${video.videoUrl}#t=0.5`}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-label={video.title}
+                          className="pointer-events-none h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      )}
                       <div
                         className={cn(
                           "absolute inset-0 transition-opacity duration-300",
@@ -776,7 +787,7 @@ export function VideoShowcaseSection({
               <video
                 key={activeVideo.id}
                 src={activeVideo.videoUrl}
-                poster={activeVideo.posterUrl}
+                poster={activeVideo.posterUrl || undefined}
                 autoPlay
                 controls
                 className="max-h-full max-w-full rounded-[8px] bg-black shadow-2xl ring-1 ring-white/15"

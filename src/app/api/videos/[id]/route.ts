@@ -8,7 +8,7 @@ const updateVideoSchema = z.object({
   subtitle: z.string().trim().optional(),
   client: z.string().trim().optional(),
   duration: z.string().trim().optional(),
-  posterUrl: z.string().trim().min(1).optional(),
+  posterUrl: z.string().trim().optional(),
   videoUrl: z.string().trim().min(1).optional(),
   description: z.string().trim().min(5).optional(),
   sortOrder: z.coerce.number().int().optional(),

@@ -318,12 +318,23 @@ export function AllVideosClient({
                 >
                   {/* Video Poster with Dead-Center Play Button */}
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#082414]">
-                    <img
-                      src={video.posterUrl}
-                      alt={video.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
+                    {video.posterUrl ? (
+                      <img
+                        src={video.posterUrl}
+                        alt={video.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <video
+                        src={`${video.videoUrl}#t=0.5`}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        aria-label={video.title}
+                        className="pointer-events-none h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#082414]/75 via-[#082414]/15 to-transparent" />
 
                     {/* Top Badges */}
@@ -473,7 +484,7 @@ export function AllVideosClient({
               <video
                 key={activeLightbox.id}
                 src={activeLightbox.videoUrl}
-                poster={activeLightbox.posterUrl}
+                poster={activeLightbox.posterUrl || undefined}
                 autoPlay
                 controls
                 className="max-h-full max-w-full rounded-[8px] bg-black shadow-2xl ring-1 ring-white/15"

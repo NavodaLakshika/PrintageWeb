@@ -76,6 +76,8 @@ export function AdminClient({
   const [projectSearch, setProjectSearch] = useState<string>("");
   const [editingProjectId, setEditingProjectId] = useState<number | null>(null);
   const [uploadingImg, setUploadingImg] = useState<boolean>(false);
+  const [uploadingVideo, setUploadingVideo] = useState<boolean>(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState<number>(0);
   const [services, setServices] = useState<ServiceDTO[]>([]);
   const [servicesTotal, setServicesTotal] = useState<number>(0);
   const [servicePage, setServicePage] = useState<number>(1);
@@ -529,22 +531,71 @@ export function AdminClient({
   };
 
   // VIDEO REELS CRUD
-  const handleVideoPosterUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+
+  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    setUploadingImg(true);
+    if (file.size > 200 * 1024 * 1024) {
+      setFeedback("Video must be smaller than 200MB.");
+      input.value = "";
+      return;
+    }
+
+    // Auto-detect duration (mm:ss) from the selected file
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const probe = document.createElement("video");
+      probe.preload = "metadata";
+      probe.onloadedmetadata = () => {
+        const secs = Math.round(probe.duration || 0);
+        if (secs > 0 && Number.isFinite(secs)) {
+          const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+          const ss = String(secs % 60).padStart(2, "0");
+          setNewVideo((prev) => ({ ...prev, duration: `${mm}:${ss}` }));
+        }
+        URL.revokeObjectURL(objectUrl);
+      };
+      probe.onerror = () => URL.revokeObjectURL(objectUrl);
+      probe.src = objectUrl;
+    } catch {
+      /* duration detection is optional */
+    }
+
+    setUploadingVideo(true);
+    setVideoUploadProgress(0);
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      setNewVideo((prev) => ({ ...prev, posterUrl: data.url }));
-      setFeedback("Video poster image uploaded!");
+      const url = await new Promise<string>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/upload/video");
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            setVideoUploadProgress(Math.round((ev.loaded / ev.total) * 100));
+          }
+        };
+        xhr.onload = () => {
+          let data: { url?: string; error?: string } = {};
+          try {
+            data = JSON.parse(xhr.responseText);
+          } catch {
+            /* non-JSON response */
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && data.url) resolve(data.url);
+          else if (xhr.status === 413) reject(new Error("Video is too large for the server."));
+          else reject(new Error(data.error || `Video upload failed (HTTP ${xhr.status}).`));
+        };
+        xhr.onerror = () => reject(new Error("Network error while uploading video."));
+        xhr.send(fd);
+      });
+      setNewVideo((prev) => ({ ...prev, videoUrl: url }));
+      setFeedback("Video file uploaded!");
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Upload failed.");
+      setFeedback(err instanceof Error ? err.message : "Video upload failed.");
     } finally {
-      setUploadingImg(false);
+      setUploadingVideo(false);
+      input.value = "";
     }
   };
 
@@ -1581,34 +1632,47 @@ export function AdminClient({
                   />
                 </div>
 
-                {/* Poster Upload OR URL */}
+                {/* Video Upload OR URL */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
                   <input
                     required
-                    placeholder="Thumbnail Poster Image URL or Upload ->"
-                    value={newVideo.posterUrl}
-                    onChange={(e) => setNewVideo({ ...newVideo, posterUrl: e.target.value })}
+                    placeholder="MP4 Video URL (https://.../video.mp4) or Upload ->"
+                    value={newVideo.videoUrl}
+                    onChange={(e) => setNewVideo({ ...newVideo, videoUrl: e.target.value })}
                     className="sm:col-span-8 rounded-lg border border-slate-200 border-l-[3.5px] border-l-[#118A36] bg-white px-4 py-2.5 text-sm text-slate-800"
                   />
-                  <label className="sm:col-span-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#118A36] bg-[#EBF7E3]/70 px-4 py-2.5 text-xs font-bold text-[#118A36] transition hover:bg-[#118A36] hover:text-white">
+                  <label
+                    className={`sm:col-span-4 inline-flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#118A36] bg-[#EBF7E3]/70 px-4 py-2.5 text-xs font-bold text-[#118A36] transition ${
+                      uploadingVideo ? "cursor-wait opacity-70" : "cursor-pointer hover:bg-[#118A36] hover:text-white"
+                    }`}
+                  >
                     <Upload className="h-4 w-4" />
-                    {uploadingImg ? "Uploading..." : "Upload Poster"}
+                    {uploadingVideo ? `Uploading... ${videoUploadProgress}%` : "Upload Video"}
                     <input
                       type="file"
-                      accept="image/*"
-                      onChange={handleVideoPosterUpload}
+                      accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,.mp4,.webm,.ogv,.mov,.m4v"
+                      onChange={handleVideoFileUpload}
+                      disabled={uploadingVideo}
                       className="hidden"
                     />
                   </label>
+                  {uploadingVideo && (
+                    <div className="sm:col-span-12 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full bg-[#118A36] transition-all"
+                        style={{ width: `${videoUploadProgress}%` }}
+                      />
+                    </div>
+                  )}
+                  {newVideo.videoUrl && !uploadingVideo && (
+                    <video
+                      src={newVideo.videoUrl}
+                      controls
+                      preload="metadata"
+                      className="sm:col-span-12 max-h-56 w-full rounded-lg bg-black"
+                    />
+                  )}
                 </div>
-
-                <input
-                  required
-                  placeholder="MP4 Video URL (https://.../video.mp4)"
-                  value={newVideo.videoUrl}
-                  onChange={(e) => setNewVideo({ ...newVideo, videoUrl: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 border-l-[3.5px] border-l-[#118A36] bg-white px-4 py-2.5 text-sm text-slate-800"
-                />
 
                 <textarea
                   required
@@ -1648,11 +1712,22 @@ export function AdminClient({
                     className="overflow-hidden rounded-xl border border-slate-200 border-b-[3.5px] border-b-[#118A36] bg-white shadow-sm"
                   >
                     <div className="relative aspect-[16/10] bg-slate-900">
-                      <img
-                        src={v.posterUrl}
-                        alt={v.title}
-                        className="h-full w-full object-cover"
-                      />
+                      {v.posterUrl ? (
+                        <img
+                          src={v.posterUrl}
+                          alt={v.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <video
+                          src={`${v.videoUrl}#t=0.5`}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-label={v.title}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
                       <span className="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
                         {v.duration}
                       </span>

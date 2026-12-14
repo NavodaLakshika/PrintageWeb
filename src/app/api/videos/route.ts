@@ -8,7 +8,7 @@ const createVideoSchema = z.object({
   subtitle: z.string().trim().default("MOTION & 3D"),
   client: z.string().trim().default("Printage Studio"),
   duration: z.string().trim().default("01:00"),
-  posterUrl: z.string().trim().min(1, "Poster image URL is required"),
+  posterUrl: z.string().trim().optional().default(""),
   videoUrl: z.string().trim().min(1, "Video URL is required"),
   description: z.string().trim().min(5, "Description is required"),
   sortOrder: z.coerce.number().int().default(0),
