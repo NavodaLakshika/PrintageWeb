@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, KeyRound, User, LogIn, UserPlus, ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, Eye, EyeOff } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import type { SessionPayload } from "@/lib/auth";
 
@@ -13,6 +13,127 @@ interface AuthScreenProps {
   redirectTo?: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* 3D rotating cube (pure CSS, Printage palette)                       */
+/* ------------------------------------------------------------------ */
+
+type CubeTone = "deep" | "brand" | "lime";
+
+// Printage logo green (#118A36), lit from the top-left for a solid 3D look.
+// Face order: front, back, right, left, top, bottom
+const CUBE_TONES: Record<CubeTone, string[]> = {
+  deep: ["#0D742D", "#07441A", "#095522", "#0B6327", "#1E9A45", "#042F11"],
+  brand: ["#118A36", "#0A5A22", "#0B6B29", "#0E7C30", "#2DB356", "#064018"],
+  lime: ["#16A043", "#0C6A2A", "#0F7E33", "#128E3A", "#3CC766", "#08501E"],
+};
+
+// Per-face lighting overlays (top face gets a bright sheen, bottom is shadowed)
+const FACE_LIGHT = [
+  "linear-gradient(145deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 40%, rgba(0,0,0,0.18) 100%)",
+  "linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.30) 100%)",
+  "linear-gradient(160deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.28) 100%)",
+  "linear-gradient(120deg, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0.20) 100%)",
+  "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.10) 45%, rgba(0,0,0,0.08) 100%)",
+  "linear-gradient(145deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.40) 100%)",
+];
+
+interface CubeProps {
+  size: number;
+  className?: string;
+  tone?: CubeTone;
+  spin?: number; // seconds per full rotation
+  float?: number; // seconds per float cycle
+  delay?: number;
+  rx?: number; // starting rotation
+  ry?: number;
+  reverse?: boolean;
+}
+
+function Cube({
+  size,
+  className = "",
+  tone = "deep",
+  spin = 24,
+  float = 7,
+  delay = 0,
+  rx = -20,
+  ry = 30,
+  reverse = false,
+}: CubeProps) {
+  // Slight overlap (0.5px) closes hairline seams between faces
+  const half = size / 2 - 0.5;
+  const colors = CUBE_TONES[tone];
+  const faces = [
+    `rotateY(0deg) translateZ(${half}px)`,
+    `rotateY(180deg) translateZ(${half}px)`,
+    `rotateY(90deg) translateZ(${half}px)`,
+    `rotateY(-90deg) translateZ(${half}px)`,
+    `rotateX(90deg) translateZ(${half}px)`,
+    `rotateX(-90deg) translateZ(${half}px)`,
+  ];
+
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute ${className}`}
+      style={{ width: size, height: size }}
+    >
+      {/* Ground shadow (shrinks as the cube floats up) */}
+      <div
+        className="auth-cube-shadow absolute left-[12%] right-[12%] rounded-[50%]"
+        style={{
+          top: size * 1.22,
+          height: Math.max(8, size * 0.18),
+          background: "rgba(6, 64, 24, 0.38)",
+          filter: `blur(${Math.max(4, size * 0.1)}px)`,
+          animationDuration: `${float}s`,
+          animationDelay: `${-delay}s`,
+        }}
+      />
+      <div
+        className="auth-cube-float h-full w-full"
+        style={{
+          perspective: size * 5,
+          animationDuration: `${float}s`,
+          animationDelay: `${-delay}s`,
+        }}
+      >
+      <div
+        className="auth-cube-spin relative h-full w-full"
+        style={
+          {
+            transformStyle: "preserve-3d",
+            animationDuration: `${spin}s`,
+            animationDelay: `${-delay}s`,
+            animationDirection: reverse ? "reverse" : "normal",
+            "--rx": `${rx}deg`,
+            "--ry": `${ry}deg`,
+          } as React.CSSProperties
+        }
+      >
+        {faces.map((transform, i) => (
+          <div
+            key={i}
+            className="absolute inset-0"
+            style={{
+              transform,
+              backgroundColor: colors[i],
+              backgroundImage: FACE_LIGHT[i],
+              boxShadow: `inset 0 0 ${Math.max(3, size * 0.08)}px rgba(0,0,0,0.30), inset 0 0 0 1px rgba(255,255,255,0.10)`,
+              backfaceVisibility: "hidden",
+            }}
+          />
+        ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Auth screen                                                          */
+/* ------------------------------------------------------------------ */
+
 export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -20,6 +141,7 @@ export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -79,271 +201,206 @@ export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps
     }
   };
 
+  const underlineInput =
+    "w-full border-0 border-b-[1.5px] border-slate-400/80 bg-transparent px-0 pb-2 pt-1 text-sm text-slate-800 placeholder:text-slate-500 transition-colors focus:border-[#118A36] focus:outline-none focus:ring-0";
+
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F1F5F2] px-4 py-10 text-slate-800">
-      {/* Subtle ambient background accents */}
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#F4F7F5] via-[#E9EFEB] to-[#DCE6DF] px-4 py-10 text-slate-800">
+      {/* Soft ambient glow */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#118A36]/10 blur-[110px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#7AC143]/15 blur-[110px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7AC143]/15 blur-[120px]"
       />
 
-      {/* Back to Website link */}
-      <div className="relative z-20 mb-6 w-full max-w-[880px]">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs font-semibold text-[#118A36] shadow-sm ring-1 ring-[#118A36]/15 backdrop-blur transition hover:bg-white hover:shadow"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Printage Website
-        </Link>
-      </div>
+      {/* Back to Website */}
+      <Link
+        href="/"
+        className="absolute left-4 top-4 z-40 inline-flex items-center gap-2 rounded-[5px] bg-white/80 px-4 py-2 text-xs font-semibold text-[#118A36] shadow-sm ring-1 ring-[#118A36]/15 backdrop-blur transition hover:bg-white hover:shadow sm:left-6 sm:top-6"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to Printage Website
+      </Link>
 
-      {/* Main Overlapping Split-Card Container */}
-      <div className="relative z-10 flex w-full max-w-[880px] flex-col items-center justify-center md:flex-row">
-        {/* LEFT ELEVATED WHITE FORM CARD (overlaps the right green panel on desktop) */}
+      {/* Stage: cubes orbit the card */}
+      <div className="relative flex w-full max-w-[980px] items-center justify-center py-16 sm:min-h-[640px]">
+        {/* ---- Cubes BEHIND the card (seen through frosted glass) ---- */}
+        <Cube size={120} tone="deep" className="-right-4 top-[4%] sm:hidden" spin={26} float={8} />
+        <Cube size={100} tone="brand" className="-left-4 bottom-[4%] sm:hidden" spin={28} float={7} delay={2} reverse />
+
+        {/* ---- Cubes AROUND the card ---- */}
+        <Cube size={52} tone="deep" className="left-[31%] top-[4%] hidden sm:block" spin={14} float={6} delay={1} rx={-30} ry={20} />
+        <Cube size={66} tone="lime" className="left-[28%] top-[17%] hidden sm:block" spin={18} float={7} delay={2} rx={15} ry={-35} reverse />
+        <Cube size={96} tone="brand" className="left-[20%] top-[40%] hidden md:block" spin={22} float={8} delay={4} rx={-25} ry={40} />
+        <Cube size={104} tone="deep" className="bottom-[14%] left-[22%] hidden md:block" spin={24} float={9} delay={1.5} rx={20} ry={25} reverse />
+        <Cube size={96} tone="deep" className="right-[14%] top-[30%] hidden md:block" spin={20} float={7} delay={2.5} rx={-15} ry={-30} />
+        <Cube size={104} tone="brand" className="bottom-[16%] right-[22%] hidden sm:block" spin={26} float={8} delay={3.5} rx={30} ry={15} />
+        <Cube size={40} tone="lime" className="bottom-[10%] right-[18%] hidden sm:block" spin={12} float={5} delay={0.5} rx={-35} ry={45} reverse />
+        <Cube size={34} tone="lime" className="left-[14%] top-[22%] hidden lg:block" spin={11} float={6} delay={2} />
+        <Cube size={44} tone="brand" className="right-[8%] bottom-[34%] hidden lg:block" spin={15} float={6} delay={1} reverse />
+
+        {/* ---- Card + cubes that overlap it ---- */}
+        <div className="relative z-20 w-full max-w-[380px]">
+          {/* Big cube BEHIND the top-right corner (shows through the frosted card) */}
+          <Cube size={180} tone="deep" className="-right-[110px] -top-[90px] z-0 hidden sm:block" spin={30} float={9} rx={-18} ry={35} />
+          {/* Cube BEHIND the bottom edge */}
+          <Cube size={150} tone="brand" className="-bottom-[95px] left-[18%] z-0 hidden sm:block" spin={34} float={8} delay={3} rx={25} ry={-20} reverse />
+          {/* Cube IN FRONT overlapping the bottom-left corner */}
+          <Cube size={110} tone="brand" className="-bottom-[55px] -left-[70px] z-30 hidden sm:block" spin={22} float={7} delay={1.5} rx={20} ry={-30} />
+          {/* Small cube IN FRONT peeking over the top-left edge */}
+          <Cube size={58} tone="lime" className="-left-[30px] -top-[34px] z-30" spin={16} float={6} delay={2.5} rx={-30} ry={25} reverse />
+          {/* Small cube IN FRONT on the right edge */}
+          <Cube size={46} tone="deep" className="-right-[24px] bottom-[28%] z-30 hidden sm:block" spin={13} float={5} delay={0.8} rx={35} ry={-40} />
+
         <motion.div
-          initial={{ opacity: 0, x: -24 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-20 w-full max-w-[440px] rounded-2xl bg-white px-7 py-10 shadow-[0_24px_65px_rgba(11,93,36,0.16)] sm:px-10 sm:py-12 md:-mr-10 md:w-[450px]"
+          initial={{ opacity: 0, y: 24, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-20 w-full rounded-[5px] border border-white/80 bg-white/85 px-7 py-9 shadow-[0_30px_80px_rgba(11,93,36,0.20),0_4px_14px_rgba(15,23,42,0.06)] backdrop-blur-xl sm:px-9 sm:py-10"
         >
-          {/* Heading with subtle Printage green underline */}
-          <div className="text-center">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-800">
-              {mode === "login" ? "Login please" : "Create account"}
-            </h1>
-            <div className="mx-auto mt-2.5 h-[2.5px] w-24 rounded-full bg-gradient-to-r from-[#118A36] to-[#7AC143]" />
-          </div>
+          <BrandLogo size="sm" asLink={false} className="mb-6" />
 
           <AnimatePresence mode="wait">
-            <motion.form
+            <motion.div
               key={mode}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
-              onSubmit={handleSubmit}
-              className="mt-9 space-y-4"
             >
-              {/* Full Name (Create Account only) */}
-              {mode === "register" && (
-                <div className="group flex items-center overflow-hidden rounded-lg border border-slate-200/90 border-l-[3.5px] border-l-[#118A36] bg-white shadow-[0_3px_14px_rgba(15,23,42,0.05)] transition focus-within:border-l-[#7AC143] focus-within:shadow-[0_6px_20px_rgba(17,138,54,0.14)]">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400 group-focus-within:text-[#118A36]">
-                    <User className="h-4 w-4" />
-                  </div>
-                  <div className="h-5 w-[1px] bg-slate-200" />
+              <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight text-slate-900">
+                {mode === "login" ? "Welcome Back!" : "Create Account"}
+              </h1>
+              <p className="mt-1 text-xs text-slate-600">
+                {mode === "login"
+                  ? "Let\u2019s get work on track."
+                  : "Set up your Printage studio access."}
+              </p>
+
+              <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+                {mode === "register" && (
                   <input
                     required
                     type="text"
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Input your full name"
-                    className="h-12 w-full bg-transparent px-3.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+                    placeholder="Full name"
+                    className={underlineInput}
                   />
-                </div>
-              )}
+                )}
 
-              {/* Email Input */}
-              <div className="group flex items-center overflow-hidden rounded-lg border border-slate-200/90 border-l-[3.5px] border-l-[#118A36] bg-white shadow-[0_3px_14px_rgba(15,23,42,0.05)] transition focus-within:border-l-[#7AC143] focus-within:shadow-[0_6px_20px_rgba(17,138,54,0.14)]">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400 group-focus-within:text-[#118A36]">
-                  <Mail className="h-4 w-4" />
-                </div>
-                <div className="h-5 w-[1px] bg-slate-200" />
                 <input
                   required
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Input your user ID or Email"
-                  className="h-12 w-full bg-transparent px-3.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+                  placeholder="Email"
+                  className={underlineInput}
                 />
-              </div>
 
-              {/* Password Input */}
-              <div className="group flex items-center overflow-hidden rounded-lg border border-slate-200/90 border-l-[3.5px] border-l-[#118A36] bg-white shadow-[0_3px_14px_rgba(15,23,42,0.05)] transition focus-within:border-l-[#7AC143] focus-within:shadow-[0_6px_20px_rgba(17,138,54,0.14)]">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400 group-focus-within:text-[#118A36]">
-                  <KeyRound className="h-4 w-4" />
-                </div>
-                <div className="h-5 w-[1px] bg-slate-200" />
-                <input
-                  required
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={
-                    mode === "register"
-                      ? "Create password (min 6 chars)"
-                      : "Input your password"
-                  }
-                  className="h-12 w-full bg-transparent px-3.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-
-              {/* Confirm Password (Create Account only) */}
-              {mode === "register" && (
-                <div className="group flex items-center overflow-hidden rounded-lg border border-slate-200/90 border-l-[3.5px] border-l-[#118A36] bg-white shadow-[0_3px_14px_rgba(15,23,42,0.05)] transition focus-within:border-l-[#7AC143] focus-within:shadow-[0_6px_20px_rgba(17,138,54,0.14)]">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400 group-focus-within:text-[#118A36]">
-                    <KeyRound className="h-4 w-4" />
-                  </div>
-                  <div className="h-5 w-[1px] bg-slate-200" />
+                <div className="relative">
                   <input
                     required
-                    type="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === "register" ? "Password (min 6 chars)" : "Password"}
+                    className={`${underlineInput} pr-8`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((p) => !p)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute bottom-2 right-0 text-slate-500 transition hover:text-[#118A36]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+
+                {mode === "register" && (
+                  <input
+                    required
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    className="h-12 w-full bg-transparent px-3.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+                    placeholder="Confirm password"
+                    className={underlineInput}
                   />
-                </div>
-              )}
+                )}
 
-              {/* Remember me & Forgot Password row (Login mode) */}
-              {mode === "login" && (
-                <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
-                  <button
-                    type="button"
-                    onClick={() => setRememberMe((prev) => !prev)}
-                    className="inline-flex items-center gap-2 font-medium text-slate-600 hover:text-slate-800"
-                  >
-                    <span
-                      className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition ${
-                        rememberMe
-                          ? "border-[#118A36] bg-[#118A36] text-white"
-                          : "border-slate-300 bg-white"
-                      }`}
+                {mode === "login" && (
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <button
+                      type="button"
+                      onClick={() => setRememberMe((prev) => !prev)}
+                      className="inline-flex items-center gap-2 font-medium hover:text-slate-800"
                     >
-                      {rememberMe && <Check className="h-3 w-3 stroke-[3]" />}
-                    </span>
-                    Remember me
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setError(
-                        "Contact your Printage studio administrator or create a new admin account."
-                      )
-                    }
-                    className="font-medium text-slate-600 underline decoration-slate-400 underline-offset-4 transition hover:text-[#118A36] hover:decoration-[#118A36]"
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
-              )}
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition ${
+                          rememberMe
+                            ? "border-[#118A36] bg-[#118A36] text-white"
+                            : "border-slate-400 bg-white"
+                        }`}
+                      >
+                        {rememberMe && <Check className="h-3 w-3 stroke-[3]" />}
+                      </span>
+                      Remember me
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setError(
+                          "Contact your Printage studio administrator or create a new admin account."
+                        )
+                      }
+                      className="font-medium transition hover:text-[#118A36]"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+                )}
 
-              {/* Error Banner */}
-              {error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-600">
-                  {error}
-                </div>
-              )}
+                {error && (
+                  <div className="rounded-[5px] border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-600">
+                    {error}
+                  </div>
+                )}
 
-              {/* Primary Submit Button */}
-              <div className="pt-4 text-center">
                 <motion.button
-                  whileHover={{ scale: 1.03 }}
+                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   type="submit"
                   disabled={loading}
-                  className="inline-flex min-w-[152px] items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#118A36] to-[#16A34A] px-7 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-[0_10px_24px_rgba(17,138,54,0.38)] transition hover:from-[#0E752C] hover:to-[#118A36] disabled:opacity-60"
+                  className="w-full rounded-[5px] bg-[#118A36] py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(11,93,36,0.35)] transition hover:bg-[#0E752C] disabled:opacity-60"
                 >
-                  {mode === "login" ? (
-                    <LogIn className="h-3.5 w-3.5" />
-                  ) : (
-                    <UserPlus className="h-3.5 w-3.5" />
-                  )}
                   {loading
                     ? mode === "login"
-                      ? "LOGGING IN..."
-                      : "CREATING..."
+                      ? "Logging in..."
+                      : "Creating account..."
                     : mode === "login"
-                    ? "LOG IN"
-                    : "SIGN UP"}
+                    ? "Log In"
+                    : "Sign Up"}
                 </motion.button>
-              </div>
-            </motion.form>
+              </form>
+
+              <p className="mt-6 text-center text-xs text-slate-600">
+                {mode === "login" ? "Don\u2019t have an account? " : "Already have an account? "}
+                <button
+                  type="button"
+                  onClick={() => switchMode(mode === "login" ? "register" : "login")}
+                  className="font-semibold text-[#118A36] underline-offset-4 hover:underline"
+                >
+                  {mode === "login" ? "Sign up" : "Log in"}
+                </button>
+              </p>
+            </motion.div>
           </AnimatePresence>
         </motion.div>
-
-        {/* RIGHT TALLER PRINTAGE GREEN ORGANIC-WAVE WELCOME PANEL */}
-        <motion.div
-          initial={{ opacity: 0, x: 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mt-6 flex min-h-[340px] w-full max-w-[440px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D752C] via-[#118A36] to-[#084D1D] px-8 py-12 text-center text-white shadow-[0_28px_70px_rgba(11,93,36,0.35)] md:mt-0 md:min-h-[540px] md:w-[460px] md:pl-16"
-        >
-          {/* Layered Organic Wave Shapes (Printage Green & Lime Palette) */}
-          <svg
-            aria-hidden
-            viewBox="0 0 500 600"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-          >
-            <defs>
-              <linearGradient id="printageWaveTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#7AC143" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#118A36" stopOpacity="0.85" />
-              </linearGradient>
-              <linearGradient id="printageWaveBottom" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#074218" stopOpacity="0.9" />
-                <stop offset="55%" stopColor="#159A3E" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#7AC143" stopOpacity="0.35" />
-              </linearGradient>
-            </defs>
-
-            {/* Top-right sweeping organic blob */}
-            <path
-              d="M 80,-20 C 120,160 280,250 430,200 C 490,180 510,90 520,-20 Z"
-              fill="url(#printageWaveTop)"
-            />
-            {/* Mid-right floating lime accent lobe */}
-            <path
-              d="M 520,250 C 420,280 410,410 520,450 Z"
-              fill="#7AC143"
-              fillOpacity="0.28"
-            />
-            {/* Bottom layered fluid wave */}
-            <path
-              d="M -20,460 C 90,340 240,360 360,440 C 430,485 480,475 520,430 L 520,620 L -20,620 Z"
-              fill="url(#printageWaveBottom)"
-            />
-            {/* Subtle secondary bottom wave */}
-            <path
-              d="M -20,520 C 130,440 290,560 520,490 L 520,620 L -20,620 Z"
-              fill="#053312"
-              fillOpacity="0.45"
-            />
-          </svg>
-
-          {/* Content over organic waves */}
-          <div className="relative z-10 flex flex-col items-center">
-            <BrandLogo size="md" variant="white" asLink={false} className="mb-7" />
-
-            <h2 className="font-display text-2xl font-extrabold tracking-wide text-white sm:text-3xl">
-              {mode === "login" ? "WELCOME!" : "WELCOME BACK!"}
-            </h2>
-            <p className="mt-3 max-w-[260px] text-sm leading-relaxed text-emerald-50/90">
-              {mode === "login"
-                ? "Enter your details and start journey with us"
-                : "Already have a Printage account? Sign in to manage your studio"}
-            </p>
-
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.97 }}
-              type="button"
-              onClick={() => switchMode(mode === "login" ? "register" : "login")}
-              className="mt-7 rounded-md border border-white/30 bg-white/15 px-9 py-2.5 text-xs font-bold uppercase tracking-widest text-white shadow-[0_8px_24px_rgba(0,0,0,0.2)] backdrop-blur-md transition hover:bg-[#7AC143] hover:border-[#7AC143] hover:text-[#05260F]"
-            >
-              {mode === "login" ? "SIGNUP" : "LOG IN"}
-            </motion.button>
-          </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );
 }
-

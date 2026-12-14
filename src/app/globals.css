@@ -53,3 +53,59 @@
       linear-gradient(to bottom, rgba(17, 138, 54, 0.05) 1px, transparent 1px);
   }
 }
+
+
+/* ---- Login screen: floating + rotating 3D cubes ---- */
+@keyframes auth-cube-spin {
+  from {
+    transform: rotateX(var(--rx, -20deg)) rotateY(var(--ry, 30deg));
+  }
+  to {
+    transform: rotateX(calc(var(--rx, -20deg) + 360deg)) rotateY(calc(var(--ry, 30deg) + 360deg));
+  }
+}
+
+@keyframes auth-cube-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0);
+  }
+}
+
+.auth-cube-spin {
+  animation: auth-cube-spin 24s linear infinite;
+}
+
+.auth-cube-float {
+  animation: auth-cube-float 7s ease-in-out infinite;
+}
+
+@keyframes auth-cube-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(0.78);
+    opacity: 0.35;
+  }
+}
+
+.auth-cube-shadow {
+  animation: auth-cube-shadow 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-cube-spin,
+  .auth-cube-float,
+  .auth-cube-shadow {
+    animation: none;
+  }
+  .auth-cube-spin {
+    transform: rotateX(var(--rx, -20deg)) rotateY(var(--ry, 30deg));
+  }
+}
