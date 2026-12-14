@@ -1,0 +1,52 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: printage_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_change_me
+      MYSQL_DATABASE: printage_db
+      MYSQL_USER: printage_user
+      MYSQL_PASSWORD: printage_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - printage_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uprintage_user", "-pprintage_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: printage_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - "8080:80"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: printage_web
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "mysql://printage_user:printage_pass@mysql:3306/printage_db"
+      JWT_SECRET: "printage-super-secret-jwt-key-change-in-production-2026"
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000"
+    ports:
+      - "3000:3000"
+
+volumes:
+  printage_mysql_data:
+
