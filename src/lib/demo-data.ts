@@ -29,6 +29,32 @@ export interface DemoInquiryDTO {
   createdAt: string;
 }
 
+/**
+ * Returns false immediately when DATABASE_URL is missing or DEMO_MODE is enabled,
+ * avoiding any MySQL connection wait time on frontend-only deployments (e.g. Vercel).
+ */
+export function shouldQueryDb(): boolean {
+  if (process.env.DEMO_MODE === "true") return false;
+  const url = (process.env.DATABASE_URL || "").trim();
+  if (!url) return false;
+  return true;
+}
+
+/**
+ * Races a Prisma query against a short timeout so an unreachable DB never stalls page loads.
+ */
+export async function withDbTimeout<T>(promise: Promise<T>, ms = 1800): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("DB_TIMEOUT")), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export const DEMO_ADMIN_ACCOUNTS: DemoAdminAccount[] = [
   {
     id: 1,
@@ -56,109 +82,104 @@ export const DEMO_CATEGORIES: CategoryDTO[] = [
 export const DEMO_PROJECTS: ProjectDTO[] = [
   {
     id: 1,
-    title: "Chroma Pulse Energy",
-    slug: "chroma-pulse-energy",
-    client: "Pulse Beverage Co.",
+    title: "Sigiriya Heritage Campaign",
+    slug: "sigiriya-heritage-campaign",
+    client: "Visit Sri Lanka Tourism",
     year: "2026",
-    tagline: "Holographic aluminum can packaging & launch identity",
+    tagline: "Iconic Lion Rock sunrise visual identity & collector print series",
     description:
-      "A high-voltage packaging system featuring neon foil gradients, custom kinetic typography, and retail display stands engineered to own every shelf.",
+      "A landmark Sri Lankan heritage print and digital campaign celebrating Sigiriya Lion Rock at golden sunrise, featuring museum-grade posters, luxury travel brochures, and billboard art direction.",
     deliverables: [
-      "3D Can Packaging",
-      "Holographic Foil Print Specs",
-      "Launch Motion Teaser",
-      "Brand Guidelines",
+      "Collector Poster Series",
+      "Luxury Travel Lookbook",
+      "Large-Format Billboards",
+      "Social Campaign Kit",
     ],
-    coverImage:
-      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+    coverImage: "/demo/sigiriya.jpg",
     accentFrom: "#118A36",
     accentTo: "#7AC143",
-    featured: true,
-    category: DEMO_CATEGORIES[1],
-  },
-  {
-    id: 2,
-    title: "Nebula Audio Labs",
-    slug: "nebula-audio-labs",
-    client: "Nebula Acoustics",
-    year: "2026",
-    tagline: "Reimagining spatial sound through vibrant visual identity",
-    description:
-      "Complete visual rebrand for an audiophile hardware startup, blending iridescent glassmorphism, modular grid systems, and embossed luxury unboxing.",
-    deliverables: [
-      "Logo & Mark System",
-      "Luxury Box Packaging",
-      "Web Art Direction",
-      "Merchandise Suite",
-    ],
-    coverImage:
-      "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=1200&q=80",
-    accentFrom: "#0B5D24",
-    accentTo: "#22C55E",
     featured: true,
     category: DEMO_CATEGORIES[0],
   },
   {
-    id: 3,
-    title: "Solstice Music Festival",
-    slug: "solstice-music-festival",
-    client: "Solstice Live",
+    id: 2,
+    title: "Ella Nine Arch Express",
+    slug: "ella-nine-arch-express",
+    client: "Ceylon Hill Country Rail",
     year: "2026",
-    tagline: "Kinetic posters, stage visuals & festival wayfinding",
+    tagline: "Scenic hill-country rail branding, tickets & editorial print",
     description:
-      "An electric festival identity spanning 40-foot LED stage backdrops, holographic wristbands, and bold typographic posters across 3 cities.",
+      "Vibrant destination branding inspired by Ella's famous Nine Arch Bridge and emerald tea valleys, spanning commemorative foil-stamped rail passes, souvenir packaging, and digital storytelling.",
     deliverables: [
-      "Poster Series",
-      "Stage Motion Visuals",
-      "VIP Wristbands & Passes",
-      "Social Countdown Kit",
+      "Destination Brand System",
+      "Foil-Stamped Rail Passes",
+      "Souvenir Box Packaging",
+      "Editorial Map Design",
     ],
-    coverImage:
-      "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1200&q=80",
-    accentFrom: "#118A36",
-    accentTo: "#34D399",
+    coverImage: "/demo/nine-arch.jpg",
+    accentFrom: "#0B5D24",
+    accentTo: "#22C55E",
     featured: true,
-    category: DEMO_CATEGORIES[2],
+    category: DEMO_CATEGORIES[1],
   },
   {
-    id: 4,
-    title: "Kinetix Streetwear Drop",
-    slug: "kinetix-streetwear-drop",
-    client: "Kinetix Apparel",
+    id: 3,
+    title: "Minneriya Wild Elephants",
+    slug: "minneriya-wild-elephants",
+    client: "Ceylon Wildlife Conservation",
     year: "2026",
-    tagline: "High-impact social campaign & woven lookbook print",
+    tagline: "Sri Lankan elephant sanctuary campaign & eco-packaging suite",
     description:
-      "A maximalist seasonal campaign combining bold typography, chrome 3D renders, and a limited-edition 80-page risograph lookbook.",
+      "Warm golden-hour wildlife photography paired with bold conservation typography for Sri Lanka's iconic elephant herds, including recycled-paper field guides, merchandise, and awareness reels.",
     deliverables: [
-      "Social Ad Suite",
-      "Risograph Lookbook",
-      "Hangtags & Labels",
-      "Influencer Press Kit",
+      "Conservation Brand Identity",
+      "Eco-Friendly Field Guides",
+      "Exhibition Banners",
+      "Digital Awareness Campaign",
     ],
-    coverImage:
-      "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?auto=format&fit=crop&w=1200&q=80",
+    coverImage: "/demo/elephants.jpg",
     accentFrom: "#15803D",
     accentTo: "#7AC143",
     featured: true,
     category: DEMO_CATEGORIES[3],
   },
   {
-    id: 5,
-    title: "Velvet Roast Coffee",
-    slug: "velvet-roast-coffee",
-    client: "Velvet Roasters",
-    year: "2025",
-    tagline: "Tactile matte bags with ultraviolet spot-gloss artwork",
+    id: 4,
+    title: "Galle Fort Coastal Edition",
+    slug: "galle-fort-coastal-edition",
+    client: "Southern Coast Resorts",
+    year: "2026",
+    tagline: "Boutique hospitality print suite & tropical visual direction",
     description:
-      "Artisanal specialty coffee packaging designed with bold color-coded roast profiles, custom illustrations, and eco-friendly metallic inks.",
+      "Sun-drenched coastal identity inspired by Galle Fort Lighthouse and the Indian Ocean, crafted for boutique hotels with tactile linen menus, keycard sleeves, and welcome kits.",
     deliverables: [
-      "Packaging Architecture",
-      "Custom Illustrations",
-      "Cafe Menu System",
-      "Cup & Sleeve Print",
+      "Hospitality Brand Bible",
+      "Linen Menu & Room Print",
+      "Custom Signage System",
+      "Social Launch Visuals",
     ],
-    coverImage:
-      "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?auto=format&fit=crop&w=1200&q=80",
+    coverImage: "/demo/galle-fort.jpg",
+    accentFrom: "#118A36",
+    accentTo: "#34D399",
+    featured: true,
+    category: DEMO_CATEGORIES[0],
+  },
+  {
+    id: 5,
+    title: "Nuwara Eliya Pure Ceylon Tea",
+    slug: "nuwara-eliya-pure-ceylon-tea",
+    client: "Highland Estate Teas",
+    year: "2026",
+    tagline: "Luxury export tea tin packaging with embossed gold foil",
+    description:
+      "Premium single-origin Ceylon tea packaging inspired by misty Nuwara Eliya estates, featuring custom botanical illustrations, spot-UV matte tins, and retail shelf displays.",
+    deliverables: [
+      "Luxury Tin Packaging",
+      "3D Product Mockups",
+      "Gold Foil Print Specs",
+      "Export Retail Displays",
+    ],
+    coverImage: "/demo/ceylon-tea.jpg",
     accentFrom: "#0B5D24",
     accentTo: "#7AC143",
     featured: false,
@@ -166,25 +187,24 @@ export const DEMO_PROJECTS: ProjectDTO[] = [
   },
   {
     id: 6,
-    title: "Prism Fintech Identity",
-    slug: "prism-fintech-identity",
-    client: "Prism Pay",
+    title: "Colombo Lotus Night Show",
+    slug: "colombo-lotus-night-show",
+    client: "Colombo City Events",
     year: "2026",
-    tagline: "Next-gen metallic card design & glassmorphic brand world",
+    tagline: "3D architectural projection visuals & city festival branding",
     description:
-      "Transforming finance from sterile to iconic with laser-etched titanium cards, dynamic gradient tokens, and crisp icon language.",
+      "High-energy twilight identity and 3D LED stage visuals inspired by Colombo's Lotus Tower and modern skyline, built for live concerts, outdoor screens, and social promo reels.",
     deliverables: [
-      "Brand Strategy",
-      "Card Hardware Design",
-      "3D Icon Library",
-      "Pitch Deck Design",
+      "3D Stage Motion Visuals",
+      "Event Poster Series",
+      "VIP Pass & Lanyards",
+      "Social Countdown Reels",
     ],
-    coverImage:
-      "https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?auto=format&fit=crop&w=1200&q=80",
+    coverImage: "/demo/colombo-lotus.jpg",
     accentFrom: "#118A36",
     accentTo: "#22C55E",
     featured: false,
-    category: DEMO_CATEGORIES[0],
+    category: DEMO_CATEGORIES[2],
   },
 ];
 
@@ -266,58 +286,54 @@ export const DEMO_SERVICES: ServiceDTO[] = [
 export const DEMO_VIDEOS: VideoReelDTO[] = [
   {
     id: 1,
-    title: "Printage 3D Brand Reel",
-    subtitle: "MOTION & PACKAGING",
-    client: "Printage Studio",
+    title: "Sigiriya & Ceylon Heritage Reel",
+    subtitle: "BRAND FILM & MOTION",
+    client: "Visit Sri Lanka Tourism",
     duration: "01:45",
-    posterUrl:
-      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1000&q=80",
+    posterUrl: "/demo/sigiriya.jpg",
     videoUrl:
       "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
     description:
-      "High-impact 3D product animation and kinetic typography reel crafted for modern brand launches.",
+      "Cinematic 3D typography and golden-hour motion showcase crafted for Sri Lanka's signature heritage campaign.",
     sortOrder: 1,
   },
   {
     id: 2,
-    title: "Nebula Sound Launch Film",
-    subtitle: "BRAND COMMERCIAL",
-    client: "Nebula Acoustics",
+    title: "Ella Nine Arch Journey Spot",
+    subtitle: "DESTINATION COMMERCIAL",
+    client: "Ceylon Hill Country Rail",
     duration: "01:12",
-    posterUrl:
-      "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=1000&q=80",
+    posterUrl: "/demo/nine-arch.jpg",
     videoUrl:
       "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
     description:
-      "Spatial sound commercial combining studio cinematography, motion graphics, and bold sound design.",
+      "Dynamic travel promo combining lush hill-country visuals, animated route maps, and bold sound design.",
     sortOrder: 2,
   },
   {
     id: 3,
-    title: "Solstice Live Stage Visuals",
-    subtitle: "3D LED MOTION",
-    client: "Solstice Live",
+    title: "Wild Elephants Conservation Film",
+    subtitle: "WILDLIFE STORYTELLING",
+    client: "Ceylon Wildlife Conservation",
     duration: "02:20",
-    posterUrl:
-      "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1000&q=80",
+    posterUrl: "/demo/elephants.jpg",
     videoUrl:
       "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
     description:
-      "40-foot festival stage LED visuals and animated artist bumpers synchronized to live audio.",
+      "Heartfelt wildlife awareness reel and kinetic title sequence created for national park conservation events.",
     sortOrder: 3,
   },
   {
     id: 4,
-    title: "Chroma Can Unboxing Spot",
-    subtitle: "PRODUCT REEL",
-    client: "Pulse Beverage Co.",
+    title: "Colombo Lotus 3D Stage Visuals",
+    subtitle: "3D LED MOTION",
+    client: "Colombo City Events",
     duration: "00:58",
-    posterUrl:
-      "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?auto=format&fit=crop&w=1000&q=80",
+    posterUrl: "/demo/colombo-lotus.jpg",
     videoUrl:
       "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
     description:
-      "Fast-paced social launch spot showcasing holographic aluminum can packaging in 4K 60fps.",
+      "High-voltage 4K 60fps LED stage visuals and twilight brand bumpers synced to live festival audio.",
     sortOrder: 4,
   },
 ];
@@ -331,22 +347,20 @@ export const DEMO_PROMOTIONS: PromotionDTO[] = [
     description:
       "Get 25% off your complete Brand Identity, Custom Packaging, or 3D Motion Reel package this month.",
     promoCode: "PRINTAGE25",
-    imageUrl:
-      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1000&q=80",
+    imageUrl: "/demo/sigiriya.jpg",
     ctaLabel: "Claim 25% Offer",
     ctaHref: "#contact",
     active: true,
   },
   {
     id: 2,
-    title: "Bulk Packaging & Print Bundle",
+    title: "Ceylon Export Packaging Bundle",
     badge: "SEASONAL DEAL",
     discountText: "FREE 3D MOCKUPS",
     description:
-      "Order any custom box or label print run and receive photorealistic 3D product mockups free of charge.",
+      "Order any custom tea, spice, or retail box design and receive photorealistic 3D product mockups free.",
     promoCode: "PACK3D",
-    imageUrl:
-      "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?auto=format&fit=crop&w=1000&q=80",
+    imageUrl: "/demo/ceylon-tea.jpg",
     ctaLabel: "Explore Packages",
     ctaHref: "/packages",
     active: false,
@@ -356,44 +370,44 @@ export const DEMO_PROMOTIONS: PromotionDTO[] = [
 export const DEMO_TESTIMONIALS: (TestimonialDTO & { featured: boolean })[] = [
   {
     id: 1,
-    clientName: "Maya Lin",
-    role: "Founder & CEO",
-    company: "Pulse Beverage Co.",
+    clientName: "Kavindu Perera",
+    role: "Creative Producer",
+    company: "Visit Sri Lanka Campaigns",
     quote:
-      "Printage turned our beverage launch into a visual phenomenon. Retail buyers literally stopped mid-aisle to photograph our cans.",
+      "Printage turned our Sigiriya and Ella destination showcase into a visual masterpiece. The print quality and motion reels exceeded every expectation.",
     rating: 5,
     avatarBg: "from-[#118A36] to-[#7AC143]",
     featured: true,
   },
   {
     id: 2,
-    clientName: "Daniel Brooks",
-    role: "VP of Brand",
-    company: "Nebula Acoustics",
+    clientName: "Nadeesha Fernando",
+    role: "Brand Director",
+    company: "Highland Estate Teas",
     quote:
-      "Rarely do you find a studio that masters both cutting-edge 3D motion and razor-sharp print production specs. Pure high-class craft.",
+      "Our gold-foil Ceylon tea tins and 3D product mockups doubled retail shelf pick-up in the very first month. Fast, friendly, and detail-obsessed.",
     rating: 5,
     avatarBg: "from-[#0B5D24] to-[#22C55E]",
     featured: true,
   },
   {
     id: 3,
-    clientName: "Kavindu Perera",
-    role: "Creative Producer",
-    company: "Solstice Live",
+    clientName: "Daniel Brooks",
+    role: "VP of Brand",
+    company: "Southern Coast Resorts",
     quote:
-      "Their festival posters and stage visuals gave Solstice an unmistakable identity. Ticket sellout happened 3 weeks ahead of target.",
+      "Rarely do you find a studio that masters both cutting-edge 3D motion and razor-sharp print production specs. Pure high-class craft.",
     rating: 5,
     avatarBg: "from-[#7AC143] to-[#118A36]",
     featured: true,
   },
   {
     id: 4,
-    clientName: "Nadeesha Fernando",
-    role: "Marketing Lead",
-    company: "Velvet Roasters",
+    clientName: "Dilshan Jayawardena",
+    role: "Founder & CEO",
+    company: "Ceylon Botanicals",
     quote:
-      "Our matte coffee bags with spot-UV accents doubled our retail shelf pick-up in the very first month. Fast, friendly, and detail-obsessed.",
+      "From logo design to full export packaging dielines, Printage delivered on time with zero print-press issues. Highly recommended!",
     rating: 5,
     avatarBg: "from-[#15803D] to-[#7AC143]",
     featured: true,

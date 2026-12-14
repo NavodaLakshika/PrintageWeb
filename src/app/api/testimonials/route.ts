@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
-import { DEMO_TESTIMONIALS } from "@/lib/demo-data";
+import { DEMO_TESTIMONIALS, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 
 const createTestimonialSchema = z.object({
   clientName: z.string().trim().min(2, "Name is required"),
@@ -15,25 +15,31 @@ const createTestimonialSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const includeAll = searchParams.get("all") === "1";
+  const { searchParams } = new URL(request.url);
+  const includeAll = searchParams.get("all") === "1";
 
-    if (includeAll) {
-      const session = await getAdminSession();
-      if (!session) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-      const testimonials = await prisma.testimonial.findMany({
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      });
-      return NextResponse.json({ testimonials, dbConnected: true });
+  if (includeAll) {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+  }
 
-    const testimonials = await prisma.testimonial.findMany({
-      where: { featured: true },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  if (!shouldQueryDb()) {
+    return NextResponse.json({
+      testimonials: DEMO_TESTIMONIALS,
+      dbConnected: false,
+      demoMode: true,
     });
+  }
+
+  try {
+    const testimonials = await withDbTimeout(
+      prisma.testimonial.findMany({
+        ...(includeAll ? {} : { where: { featured: true } }),
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+    );
     return NextResponse.json({ testimonials, dbConnected: true });
   } catch (error) {
     console.error("GET /api/testimonials error (serving demo reviews):", error);

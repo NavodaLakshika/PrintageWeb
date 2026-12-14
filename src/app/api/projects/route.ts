@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { safeJsonParseArray, slugify } from "@/lib/utils";
-import { DEMO_PROJECTS } from "@/lib/demo-data";
+import { DEMO_PROJECTS, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 
 const createProjectSchema = z.object({
   title: z.string().trim().min(2, "Title is required"),
@@ -20,13 +20,40 @@ const createProjectSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
-    const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit") || "12") || 12));
-    const category = searchParams.get("category") || "all";
-    const search = (searchParams.get("search") || "").trim();
+  const { searchParams } = new URL(request.url);
+  const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+  const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit") || "12") || 12));
+  const category = searchParams.get("category") || "all";
+  const search = (searchParams.get("search") || "").trim();
 
+  const demoResponse = () => {
+    const q = search.toLowerCase();
+    const filtered = DEMO_PROJECTS.filter((p) => {
+      if (category && category !== "all" && p.category.slug !== category) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.client.toLowerCase().includes(q) ||
+        p.tagline.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+      );
+    });
+    const total = filtered.length;
+    const paged = filtered.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      projects: paged,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      dbConnected: false,
+      demoMode: true,
+    });
+  };
+
+  if (!shouldQueryDb()) return demoResponse();
+
+  try {
     const where: Record<string, unknown> = {};
     if (category && category !== "all") {
       where.category = { slug: category };
@@ -40,16 +67,18 @@ export async function GET(request: Request) {
       ];
     }
 
-    const [total, projects] = await Promise.all([
-      prisma.project.count({ where }),
-      prisma.project.findMany({
-        where,
-        include: { category: true },
-        orderBy: [{ featured: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
+    const [total, projects] = await withDbTimeout(
+      Promise.all([
+        prisma.project.count({ where }),
+        prisma.project.findMany({
+          where,
+          include: { category: true },
+          orderBy: [{ featured: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+      ])
+    );
 
     return NextResponse.json({
       projects: projects.map((p) => ({
@@ -64,34 +93,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("GET /api/projects error (serving demo projects):", error);
-    const { searchParams } = new URL(request.url);
-    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
-    const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit") || "12") || 12));
-    const category = searchParams.get("category") || "all";
-    const search = (searchParams.get("search") || "").trim().toLowerCase();
-
-    const filtered = DEMO_PROJECTS.filter((p) => {
-      if (category && category !== "all" && p.category.slug !== category) return false;
-      if (!search) return true;
-      return (
-        p.title.toLowerCase().includes(search) ||
-        p.client.toLowerCase().includes(search) ||
-        p.tagline.toLowerCase().includes(search) ||
-        p.description.toLowerCase().includes(search)
-      );
-    });
-
-    const total = filtered.length;
-    const paged = filtered.slice((page - 1) * limit, page * limit);
-    return NextResponse.json({
-      projects: paged,
-      total,
-      page,
-      limit,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-      dbConnected: false,
-      demoMode: true,
-    });
+    return demoResponse();
   }
 }
 

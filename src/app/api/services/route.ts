@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { safeJsonParseArray, slugify } from "@/lib/utils";
-import { DEMO_SERVICES } from "@/lib/demo-data";
+import { DEMO_SERVICES, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 
 const createServiceSchema = z.object({
   title: z.string().trim().min(2, "Title is required"),
@@ -17,15 +17,43 @@ const createServiceSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
-    const limitParam = searchParams.get("limit");
-    const limit = limitParam
-      ? Math.min(50, Math.max(1, Number(limitParam) || 8))
-      : 50;
-    const search = (searchParams.get("search") || "").trim();
+  const { searchParams } = new URL(request.url);
+  const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+  const limitParam = searchParams.get("limit");
+  const limit = limitParam
+    ? Math.min(50, Math.max(1, Number(limitParam) || 8))
+    : 50;
+  const search = (searchParams.get("search") || "").trim();
 
+  const demoResponse = () => {
+    const q = search.toLowerCase();
+    const filtered = DEMO_SERVICES.filter((s) => {
+      if (!q) return true;
+      return (
+        s.title.toLowerCase().includes(q) ||
+        s.subtitle.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        s.priceFrom.toLowerCase().includes(q) ||
+        s.turnaround.toLowerCase().includes(q) ||
+        s.features.some((f) => f.toLowerCase().includes(q))
+      );
+    });
+    const total = filtered.length;
+    const paged = filtered.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      services: paged,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      dbConnected: false,
+      demoMode: true,
+    });
+  };
+
+  if (!shouldQueryDb()) return demoResponse();
+
+  try {
     const where = search
       ? {
           OR: [
@@ -39,15 +67,17 @@ export async function GET(request: Request) {
         }
       : {};
 
-    const [total, services] = await Promise.all([
-      prisma.service.count({ where }),
-      prisma.service.findMany({
-        where,
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
+    const [total, services] = await withDbTimeout(
+      Promise.all([
+        prisma.service.count({ where }),
+        prisma.service.findMany({
+          where,
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+      ])
+    );
 
     return NextResponse.json({
       services: services.map((s) => ({
@@ -62,37 +92,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("GET /api/services error (serving demo packages):", error);
-    const { searchParams } = new URL(request.url);
-    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
-    const limitParam = searchParams.get("limit");
-    const limit = limitParam
-      ? Math.min(50, Math.max(1, Number(limitParam) || 8))
-      : 50;
-    const search = (searchParams.get("search") || "").trim().toLowerCase();
-
-    const filtered = DEMO_SERVICES.filter((s) => {
-      if (!search) return true;
-      return (
-        s.title.toLowerCase().includes(search) ||
-        s.subtitle.toLowerCase().includes(search) ||
-        s.description.toLowerCase().includes(search) ||
-        s.priceFrom.toLowerCase().includes(search) ||
-        s.turnaround.toLowerCase().includes(search) ||
-        s.features.some((f) => f.toLowerCase().includes(search))
-      );
-    });
-
-    const total = filtered.length;
-    const paged = filtered.slice((page - 1) * limit, page * limit);
-    return NextResponse.json({
-      services: paged,
-      total,
-      page,
-      limit,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-      dbConnected: false,
-      demoMode: true,
-    });
+    return demoResponse();
   }
 }
 

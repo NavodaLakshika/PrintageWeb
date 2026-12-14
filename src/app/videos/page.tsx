@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { DEMO_VIDEOS } from "@/lib/demo-data";
+import { DEMO_VIDEOS, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 import { Navbar } from "@/components/sections/Navbar";
 import { AllVideosClient } from "@/components/sections/AllVideosClient";
 import { Footer } from "@/components/sections/Footer";
@@ -30,20 +30,27 @@ export default async function VideosPage() {
   }[] = [];
   let totalVideos = 0;
 
-  try {
-    const [list, count] = await Promise.all([
-      prisma.videoReel.findMany({
-        where: { published: true },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }, { id: "desc" }],
-        take: 12,
-      }),
-      prisma.videoReel.count({ where: { published: true } }),
-    ]);
-    videos = list;
-    totalVideos = count;
-  } catch {
+  if (!shouldQueryDb()) {
     videos = DEMO_VIDEOS;
     totalVideos = DEMO_VIDEOS.length;
+  } else {
+    try {
+      const [list, count] = await withDbTimeout(
+        Promise.all([
+          prisma.videoReel.findMany({
+            where: { published: true },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+            take: 12,
+          }),
+          prisma.videoReel.count({ where: { published: true } }),
+        ])
+      );
+      videos = list.length > 0 ? list : DEMO_VIDEOS;
+      totalVideos = count > 0 ? count : DEMO_VIDEOS.length;
+    } catch {
+      videos = DEMO_VIDEOS;
+      totalVideos = DEMO_VIDEOS.length;
+    }
   }
 
   return (

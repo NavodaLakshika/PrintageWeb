@@ -32,39 +32,40 @@ export async function POST(request: Request) {
     } | null = null;
     let demoMode = false;
 
-    try {
-      const user = await prisma.adminUser.findUnique({
-        where: { email: normalizedEmail },
-      });
-
-      if (user) {
-        const valid = await bcrypt.compare(password, user.passwordHash);
-        if (valid) {
-          userPayload = {
-            userId: user.id,
-            email: user.email,
-            name: user.name,
-            role: user.role,
-          };
-        }
-      }
-    } catch (dbErr) {
-      console.warn("Database unavailable during login, checking demo accounts:", dbErr);
+    // 1. Instant hardcoded demo login (zero DB connection wait time)
+    const demoAccount = DEMO_ADMIN_ACCOUNTS.find(
+      (acc) => acc.email.toLowerCase() === normalizedEmail && acc.password === password
+    );
+    if (demoAccount) {
+      userPayload = {
+        userId: demoAccount.id,
+        email: demoAccount.email,
+        name: demoAccount.name,
+        role: demoAccount.role,
+      };
+      demoMode = !process.env.DATABASE_URL;
     }
 
-    // Fallback to built-in demo accounts when DB is offline or user uses demo credentials
-    if (!userPayload) {
-      const demoAccount = DEMO_ADMIN_ACCOUNTS.find(
-        (acc) => acc.email.toLowerCase() === normalizedEmail && acc.password === password
-      );
-      if (demoAccount) {
-        userPayload = {
-          userId: demoAccount.id,
-          email: demoAccount.email,
-          name: demoAccount.name,
-          role: demoAccount.role,
-        };
-        demoMode = true;
+    // 2. Otherwise check MySQL database if configured
+    if (!userPayload && process.env.DATABASE_URL) {
+      try {
+        const user = await prisma.adminUser.findUnique({
+          where: { email: normalizedEmail },
+        });
+
+        if (user) {
+          const valid = await bcrypt.compare(password, user.passwordHash);
+          if (valid) {
+            userPayload = {
+              userId: user.id,
+              email: user.email,
+              name: user.name,
+              role: user.role,
+            };
+          }
+        }
+      } catch (dbErr) {
+        console.warn("Database unavailable during login:", dbErr);
       }
     }
 

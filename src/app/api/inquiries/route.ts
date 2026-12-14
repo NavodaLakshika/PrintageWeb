@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
-import { DEMO_INQUIRIES } from "@/lib/demo-data";
+import { DEMO_INQUIRIES, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 
 const inquirySchema = z.object({
   name: z.string().min(2, "Please enter your name"),
@@ -21,10 +21,20 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  try {
-    const inquiries = await prisma.inquiry.findMany({
-      orderBy: { createdAt: "desc" },
+  if (!shouldQueryDb()) {
+    return NextResponse.json({
+      inquiries: DEMO_INQUIRIES,
+      dbConnected: false,
+      demoMode: true,
     });
+  }
+
+  try {
+    const inquiries = await withDbTimeout(
+      prisma.inquiry.findMany({
+        orderBy: { createdAt: "desc" },
+      })
+    );
     return NextResponse.json({ inquiries, dbConnected: true });
   } catch (error) {
     console.error("GET /api/inquiries error (serving demo inquiries):", error);

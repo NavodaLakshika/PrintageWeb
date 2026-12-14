@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
-import { DEMO_PROMOTIONS } from "@/lib/demo-data";
+import { DEMO_PROMOTIONS, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 
 const createPromoSchema = z.object({
   title: z.string().trim().min(3, "Title is required"),
@@ -17,14 +17,7 @@ const createPromoSchema = z.object({
 });
 
 export async function GET() {
-  try {
-    const promotions = await prisma.promotion.findMany({
-      orderBy: [{ active: "desc" }, { createdAt: "desc" }],
-    });
-    const activePromotion = promotions.find((p) => p.active) ?? null;
-    return NextResponse.json({ promotions, activePromotion, dbConnected: true });
-  } catch (error) {
-    console.error("GET /api/promotions error (serving demo promotions):", error);
+  const demoResponse = () => {
     const activePromotion = DEMO_PROMOTIONS.find((p) => p.active) ?? DEMO_PROMOTIONS[0] ?? null;
     return NextResponse.json({
       promotions: DEMO_PROMOTIONS,
@@ -32,6 +25,21 @@ export async function GET() {
       dbConnected: false,
       demoMode: true,
     });
+  };
+
+  if (!shouldQueryDb()) return demoResponse();
+
+  try {
+    const promotions = await withDbTimeout(
+      prisma.promotion.findMany({
+        orderBy: [{ active: "desc" }, { createdAt: "desc" }],
+      })
+    );
+    const activePromotion = promotions.find((p) => p.active) ?? null;
+    return NextResponse.json({ promotions, activePromotion, dbConnected: true });
+  } catch (error) {
+    console.error("GET /api/promotions error (serving demo promotions):", error);
+    return demoResponse();
   }
 }
 

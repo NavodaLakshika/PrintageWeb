@@ -7,6 +7,8 @@ import {
   DEMO_SERVICES,
   DEMO_TESTIMONIALS,
   DEMO_VIDEOS,
+  shouldQueryDb,
+  withDbTimeout,
 } from "./demo-data";
 
 export interface CategoryDTO {
@@ -80,7 +82,26 @@ export interface VideoReelDTO {
   sortOrder: number;
 }
 
+function getDemoHomeData() {
+  return {
+    categories: DEMO_CATEGORIES,
+    projects: DEMO_PROJECTS,
+    totalProjects: DEMO_PROJECTS.length,
+    services: DEMO_SERVICES,
+    totalServices: DEMO_SERVICES.length,
+    testimonials: DEMO_TESTIMONIALS,
+    activePromotion: DEMO_PROMOTIONS.find((p) => p.active) ?? DEMO_PROMOTIONS[0] ?? null,
+    videos: DEMO_VIDEOS,
+    totalVideos: DEMO_VIDEOS.length,
+    dbConnected: false,
+  };
+}
+
 export async function getHomePageData() {
+  if (!shouldQueryDb()) {
+    return getDemoHomeData();
+  }
+
   try {
     const [
       categories,
@@ -92,67 +113,62 @@ export async function getHomePageData() {
       activePromotion,
       videos,
       totalVideos,
-    ] = await Promise.all([
-      prisma.category.findMany({ orderBy: { id: "asc" } }),
-      prisma.project.findMany({
-        where: { published: true },
-        include: { category: true },
-        orderBy: [{ featured: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-        take: 18,
-      }),
-      prisma.project.count({ where: { published: true } }),
-      prisma.service.findMany({
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        take: 8,
-      }),
-      prisma.service.count(),
-      prisma.testimonial.findMany({
-        where: { featured: true },
-        orderBy: { id: "asc" },
-      }),
-      prisma.promotion.findFirst({
-        where: { active: true },
-        orderBy: { updatedAt: "desc" },
-      }),
-      prisma.videoReel.findMany({
-        where: { published: true },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }, { id: "desc" }],
-        take: 4,
-      }),
-      prisma.videoReel.count({ where: { published: true } }),
-    ]);
+    ] = await withDbTimeout(
+      Promise.all([
+        prisma.category.findMany({ orderBy: { id: "asc" } }),
+        prisma.project.findMany({
+          where: { published: true },
+          include: { category: true },
+          orderBy: [{ featured: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+          take: 18,
+        }),
+        prisma.project.count({ where: { published: true } }),
+        prisma.service.findMany({
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          take: 8,
+        }),
+        prisma.service.count(),
+        prisma.testimonial.findMany({
+          where: { featured: true },
+          orderBy: { id: "asc" },
+        }),
+        prisma.promotion.findFirst({
+          where: { active: true },
+          orderBy: { updatedAt: "desc" },
+        }),
+        prisma.videoReel.findMany({
+          where: { published: true },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+          take: 4,
+        }),
+        prisma.videoReel.count({ where: { published: true } }),
+      ])
+    );
+
+    const parsedProjects = projects.map((p) => ({
+      ...p,
+      deliverables: safeJsonParseArray(p.deliverables),
+    }));
+    const parsedServices = services.map((s) => ({
+      ...s,
+      features: safeJsonParseArray(s.features),
+    }));
 
     return {
-      categories,
-      projects: projects.map((p) => ({
-        ...p,
-        deliverables: safeJsonParseArray(p.deliverables),
-      })),
-      totalProjects,
-      services: services.map((s) => ({
-        ...s,
-        features: safeJsonParseArray(s.features),
-      })),
-      totalServices,
-      testimonials,
-      activePromotion,
-      videos,
-      totalVideos,
+      categories: categories.length > 0 ? categories : DEMO_CATEGORIES,
+      projects: parsedProjects.length > 0 ? parsedProjects : DEMO_PROJECTS,
+      totalProjects: totalProjects > 0 ? totalProjects : DEMO_PROJECTS.length,
+      services: parsedServices.length > 0 ? parsedServices : DEMO_SERVICES,
+      totalServices: totalServices > 0 ? totalServices : DEMO_SERVICES.length,
+      testimonials: testimonials.length > 0 ? testimonials : DEMO_TESTIMONIALS,
+      activePromotion:
+        activePromotion ?? DEMO_PROMOTIONS.find((p) => p.active) ?? DEMO_PROMOTIONS[0] ?? null,
+      videos: videos.length > 0 ? videos : DEMO_VIDEOS,
+      totalVideos: totalVideos > 0 ? totalVideos : DEMO_VIDEOS.length,
       dbConnected: true,
     };
   } catch (error) {
     console.error("Database fetch error (using demo fallback data):", error);
-    return {
-      categories: DEMO_CATEGORIES,
-      projects: DEMO_PROJECTS,
-      totalProjects: DEMO_PROJECTS.length,
-      services: DEMO_SERVICES,
-      totalServices: DEMO_SERVICES.length,
-      testimonials: DEMO_TESTIMONIALS,
-      activePromotion: DEMO_PROMOTIONS.find((p) => p.active) ?? DEMO_PROMOTIONS[0] ?? null,
-      videos: DEMO_VIDEOS,
-      totalVideos: DEMO_VIDEOS.length,
-      dbConnected: false,
-    };
+    return getDemoHomeData();
   }
 }

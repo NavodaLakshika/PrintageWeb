@@ -1,6 +1,6 @@
 import React from "react";
 import { prisma } from "@/lib/prisma";
-import { DEMO_TESTIMONIALS } from "@/lib/demo-data";
+import { DEMO_TESTIMONIALS, shouldQueryDb, withDbTimeout } from "@/lib/demo-data";
 import { Navbar } from "@/components/sections/Navbar";
 import { WriteReviewClient } from "@/components/sections/WriteReviewClient";
 import { Footer } from "@/components/sections/Footer";
@@ -17,13 +17,20 @@ export const metadata = {
 
 export default async function ReviewsPage() {
   let publishedReviews: TestimonialDTO[] = [];
-  try {
-    publishedReviews = await prisma.testimonial.findMany({
-      where: { featured: true },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    });
-  } catch {
+  if (!shouldQueryDb()) {
     publishedReviews = DEMO_TESTIMONIALS;
+  } else {
+    try {
+      const list = await withDbTimeout(
+        prisma.testimonial.findMany({
+          where: { featured: true },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        })
+      );
+      publishedReviews = list.length > 0 ? list : DEMO_TESTIMONIALS;
+    } catch {
+      publishedReviews = DEMO_TESTIMONIALS;
+    }
   }
 
   return (
