@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  accentColor String    @default("#118A36")
+  projects    Project[]
+  createdAt   DateTime  @default(now())
+}
+
+model Project {
+  id           Int               @id @default(autoincrement())
+  title        String
+  slug         String            @unique
+  client       String
+  year         String            @default("2026")
+  tagline      String
+  description  String            @db.Text
+  deliverables String            @db.Text // JSON array string
+  coverImage   String
+  accentFrom   String            @default("#118A36")
+  accentTo     String            @default("#7AC143")
+  featured     Boolean           @default(false)
+  published    Boolean           @default(true)
+  categoryId   Int
+  category     Category          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  reactions    ProjectReaction[]
+  feedbacks    ProjectFeedback[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([categoryId])
+}
+
+model ProjectReaction {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type      String   // LOVE, FIRE, CLAP, WOW
+  visitorId String
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, visitorId, type])
+  @@index([projectId])
+}
+
+model ProjectFeedback {
+  id         Int      @id @default(autoincrement())
+  projectId  Int
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorName String
+  comment    String   @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model Service {
+  id          Int      @id @default(autoincrement())
+  title       String
+  slug        String   @unique
+  subtitle    String
+  description String   @db.Text
+  priceFrom   String
+  turnaround  String
+  features    String   @db.Text // JSON array string
+  iconName    String   @default("Sparkles")
+  gradient    String   @default("from-[#118A36] via-[#1FA34A] to-[#7AC143]")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Testimonial {
+  id         Int      @id @default(autoincrement())
+  clientName String
+  role       String
+  company    String
+  quote      String   @db.Text
+  rating     Int      @default(5)
+  avatarBg   String   @default("from-[#118A36] to-[#7AC143]")
+  featured   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model Inquiry {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String
+  phone       String?
+  company     String?
+  serviceType String
+  budget      String
+  timeline    String   @default("Flexible")
+  message     String   @db.Text
+  status      String   @default("NEW") // NEW, IN_PROGRESS, COMPLETED, ARCHIVED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Promotion {
+  id           Int      @id @default(autoincrement())
+  title        String
+  badge        String   @default("LIMITED OFFER")
+  discountText String   @default("25% OFF")
+  description  String   @db.Text
+  promoCode    String?
+  imageUrl     String?
+  ctaLabel     String   @default("Claim Offer Now")
+  ctaHref      String   @default("#contact")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VideoReel {
+  id          Int             @id @default(autoincrement())
+  title       String
+  subtitle    String          @default("MOTION & 3D")
+  client      String          @default("Printage Studio")
+  duration    String          @default("01:00")
+  posterUrl   String
+  videoUrl    String
+  description String          @db.Text
+  sortOrder   Int             @default(0)
+  published   Boolean         @default(true)
+  reactions   VideoReaction[]
+  feedbacks   VideoFeedback[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model VideoReaction {
+  id        Int       @id @default(autoincrement())
+  videoId   Int
+  video     VideoReel @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  type      String    // LIKE, LOVE, FIRE, WOW
+  visitorId String
+  createdAt DateTime  @default(now())
+
+  @@unique([videoId, visitorId, type])
+  @@index([videoId])
+}
+
+model VideoFeedback {
+  id         Int       @id @default(autoincrement())
+  videoId    Int
+  video      VideoReel @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  authorName String
+  comment    String    @db.Text
+  createdAt  DateTime  @default(now())
+
+  @@index([videoId])
+}
+

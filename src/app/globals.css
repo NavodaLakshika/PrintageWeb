@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #f1f5f2;
+    color: #0f172a;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #f1f5f2;
+    color: #0f172a;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: rgba(17, 138, 54, 0.22);
+    color: #084d1d;
+  }
+}
+
+@layer utilities {
+  .glass {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(17, 138, 54, 0.12);
+    box-shadow: 0 14px 40px rgba(11, 93, 36, 0.08);
+  }
+
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(17, 138, 54, 0.16);
+    box-shadow: 0 24px 64px rgba(11, 93, 36, 0.14);
+  }
+
+  .text-gradient-vibrant {
+    background: linear-gradient(95deg, #0b5d24 0%, #118a36 45%, #7ac143 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .bg-grid-pattern {
+    background-size: 56px 56px;
+    background-image: linear-gradient(to right, rgba(17, 138, 54, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17, 138, 54, 0.05) 1px, transparent 1px);
+  }
+}
+
+
+/* ---- Login screen: floating + rotating 3D cubes ---- */
+@keyframes auth-cube-spin {
+  from {
+    transform: rotateX(var(--rx, -20deg)) rotateY(var(--ry, 30deg));
+  }
+  to {
+    transform: rotateX(calc(var(--rx, -20deg) + 360deg)) rotateY(calc(var(--ry, 30deg) + 360deg));
+  }
+}
+
+@keyframes auth-cube-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0);
+  }
+}
+
+.auth-cube-spin {
+  animation: auth-cube-spin 24s linear infinite;
+}
+
+.auth-cube-float {
+  animation: auth-cube-float 7s ease-in-out infinite;
+}
+
+@keyframes auth-cube-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(0.78);
+    opacity: 0.35;
+  }
+}
+
+.auth-cube-shadow {
+  animation: auth-cube-shadow 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-cube-spin,
+  .auth-cube-float,
+  .auth-cube-shadow {
+    animation: none;
+  }
+  .auth-cube-spin {
+    transform: rotateX(var(--rx, -20deg)) rotateY(var(--ry, 30deg));
+  }
+}
