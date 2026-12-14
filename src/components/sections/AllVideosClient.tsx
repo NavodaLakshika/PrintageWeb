@@ -17,6 +17,7 @@ import {
   Loader2,
 } from "lucide-react";
 import type { VideoReelDTO } from "@/lib/data";
+import { DEMO_VIDEOS } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 interface AllVideosClientProps {
@@ -63,13 +64,14 @@ export function AllVideosClient({
   initialVideos,
   initialTotal,
 }: AllVideosClientProps) {
+  const fallbackVideos = initialVideos.length > 0 ? initialVideos : DEMO_VIDEOS;
   const [videos, setVideos] = useState<VideoReelDTO[]>(
-    initialVideos.slice(0, PAGE_SIZE)
+    fallbackVideos.slice(0, PAGE_SIZE)
   );
-  const [total, setTotal] = useState<number>(initialTotal);
+  const [total, setTotal] = useState<number>(initialTotal || fallbackVideos.length);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(
-    Math.max(1, Math.ceil(initialTotal / PAGE_SIZE))
+    Math.max(1, Math.ceil((initialTotal || fallbackVideos.length) / PAGE_SIZE))
   );
   const [searchInput, setSearchInput] = useState<string>("");
   const [activeSearch, setActiveSearch] = useState<string>("");

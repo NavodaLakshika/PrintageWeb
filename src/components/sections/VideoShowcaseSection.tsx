@@ -21,6 +21,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import type { VideoReelDTO } from "@/lib/data";
+import { DEMO_VIDEOS } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 interface VideoShowcaseSectionProps {
@@ -92,11 +93,12 @@ export function VideoShowcaseSection({
   videos: initialVideos,
   totalVideos: initialTotal,
 }: VideoShowcaseSectionProps) {
-  const [videos, setVideos] = useState<VideoReelDTO[]>(initialVideos.slice(0, PAGE_SIZE));
-  const [total, setTotal] = useState<number>(initialTotal ?? initialVideos.length);
+  const fallbackVideos = initialVideos.length > 0 ? initialVideos : DEMO_VIDEOS;
+  const [videos, setVideos] = useState<VideoReelDTO[]>(fallbackVideos.slice(0, PAGE_SIZE));
+  const [total, setTotal] = useState<number>(initialTotal || fallbackVideos.length);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(
-    Math.max(1, Math.ceil((initialTotal ?? initialVideos.length) / PAGE_SIZE))
+    Math.max(1, Math.ceil((initialTotal || fallbackVideos.length) / PAGE_SIZE))
   );
   const [loadingPage, setLoadingPage] = useState<boolean>(false);
   const [activeIndex, setActiveIndex] = useState(0);

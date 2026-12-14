@@ -19,6 +19,7 @@ import {
   Star,
 } from "lucide-react";
 import type { CategoryDTO, ProjectDTO } from "@/lib/data";
+import { DEMO_CATEGORIES, DEMO_PROJECTS } from "@/lib/demo-data";
 import { Reveal } from "@/components/animations/Reveal";
 import { cn } from "@/lib/utils";
 
@@ -83,12 +84,14 @@ interface PortfolioSectionProps {
 const PAGE_SIZE = 18;
 
 export function PortfolioSection({
-  categories,
+  categories: initialCategories,
   projects: initialProjects,
   totalProjects,
 }: PortfolioSectionProps) {
-  const [items, setItems] = useState<ProjectDTO[]>(initialProjects);
-  const [total, setTotal] = useState<number>(totalProjects ?? initialProjects.length);
+  const categories = initialCategories.length > 0 ? initialCategories : DEMO_CATEGORIES;
+  const fallbackProjects = initialProjects.length > 0 ? initialProjects : DEMO_PROJECTS;
+  const [items, setItems] = useState<ProjectDTO[]>(fallbackProjects);
+  const [total, setTotal] = useState<number>(totalProjects || fallbackProjects.length);
   const [page, setPage] = useState<number>(1);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
 

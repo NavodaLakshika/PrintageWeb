@@ -69,10 +69,18 @@ export function ServicesSection({
       const res = await fetch(`/api/services?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setItems(data.services || []);
-        setTotal(Number(data.total ?? 0));
-        setPage(Number(data.page ?? nextPage));
-        setTotalPages(Number(data.totalPages ?? 1));
+        const list = data.services || [];
+        if (list.length === 0 && !query.trim()) {
+          setItems(DEMO_SERVICES);
+          setTotal(DEMO_SERVICES.length);
+          setPage(1);
+          setTotalPages(Math.max(1, Math.ceil(DEMO_SERVICES.length / PAGE_SIZE)));
+        } else {
+          setItems(list);
+          setTotal(Number(data.total ?? list.length));
+          setPage(Number(data.page ?? nextPage));
+          setTotalPages(Number(data.totalPages ?? 1));
+        }
       }
     } catch {
       // keep existing items on transient network error

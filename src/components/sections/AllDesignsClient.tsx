@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import type { CategoryDTO, ProjectDTO } from "@/lib/data";
+import { DEMO_CATEGORIES, DEMO_PROJECTS } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 interface AllDesignsClientProps {
@@ -26,17 +27,19 @@ interface AllDesignsClientProps {
 const PAGE_SIZE = 12;
 
 export function AllDesignsClient({
-  categories,
+  categories: initialCategories,
   initialProjects,
   initialTotal,
 }: AllDesignsClientProps) {
+  const categories = initialCategories.length > 0 ? initialCategories : DEMO_CATEGORIES;
+  const fallbackProjects = initialProjects.length > 0 ? initialProjects : DEMO_PROJECTS;
   const [projects, setProjects] = useState<ProjectDTO[]>(
-    initialProjects.slice(0, PAGE_SIZE)
+    fallbackProjects.slice(0, PAGE_SIZE)
   );
-  const [total, setTotal] = useState<number>(initialTotal);
+  const [total, setTotal] = useState<number>(initialTotal || fallbackProjects.length);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(
-    Math.max(1, Math.ceil(initialTotal / PAGE_SIZE))
+    Math.max(1, Math.ceil((initialTotal || fallbackProjects.length) / PAGE_SIZE))
   );
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [searchInput, setSearchInput] = useState<string>("");

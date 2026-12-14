@@ -37,6 +37,13 @@ export function shouldQueryDb(): boolean {
   if (process.env.DEMO_MODE === "true") return false;
   const url = (process.env.DATABASE_URL || "").trim();
   if (!url) return false;
+  // On Vercel/cloud hosting, localhost MySQL is unreachable — serve demo data immediately
+  if (
+    process.env.VERCEL === "1" &&
+    (url.includes("localhost") || url.includes("127.0.0.1"))
+  ) {
+    return false;
+  }
   return true;
 }
 
