@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { DEMO_TESTIMONIALS } from "@/lib/demo-data";
 
 const createTestimonialSchema = z.object({
   clientName: z.string().trim().min(2, "Name is required"),
@@ -35,11 +36,12 @@ export async function GET(request: Request) {
     });
     return NextResponse.json({ testimonials, dbConnected: true });
   } catch (error) {
-    console.error("GET /api/testimonials error:", error);
-    return NextResponse.json(
-      { testimonials: [], error: "Failed to load reviews" },
-      { status: 500 }
-    );
+    console.error("GET /api/testimonials error (serving demo reviews):", error);
+    return NextResponse.json({
+      testimonials: DEMO_TESTIMONIALS,
+      dbConnected: false,
+      demoMode: true,
+    });
   }
 }
 
@@ -61,28 +63,50 @@ export async function POST(request: Request) {
     // Logged-in admins can publish immediately (featured: true).
     const isFeatured = session ? (d.featured ?? true) : false;
 
-    const created = await prisma.testimonial.create({
-      data: {
-        clientName: d.clientName,
-        role: d.role || "Verified Client",
-        company: d.company || "Printage Client",
-        quote: d.quote,
-        rating: d.rating,
-        ...(d.avatarUrl ? { avatarBg: d.avatarUrl } : {}),
-        featured: isFeatured,
-      },
-    });
+    try {
+      const created = await prisma.testimonial.create({
+        data: {
+          clientName: d.clientName,
+          role: d.role || "Verified Client",
+          company: d.company || "Printage Client",
+          quote: d.quote,
+          rating: d.rating,
+          ...(d.avatarUrl ? { avatarBg: d.avatarUrl } : {}),
+          featured: isFeatured,
+        },
+      });
 
-    return NextResponse.json(
-      {
-        testimonial: created,
-        pendingApproval: !isFeatured,
-        message: isFeatured
-          ? "Review published live!"
-          : "Thank you! Your review has been submitted and is awaiting studio approval.",
-      },
-      { status: 201 }
-    );
+      return NextResponse.json(
+        {
+          testimonial: created,
+          pendingApproval: !isFeatured,
+          message: isFeatured
+            ? "Review published live!"
+            : "Thank you! Your review has been submitted and is awaiting studio approval.",
+        },
+        { status: 201 }
+      );
+    } catch (dbErr) {
+      console.warn("POST /api/testimonials DB unavailable (demo mode):", dbErr);
+      return NextResponse.json(
+        {
+          testimonial: {
+            id: Date.now(),
+            clientName: d.clientName,
+            role: d.role || "Verified Client",
+            company: d.company || "Printage Client",
+            quote: d.quote,
+            rating: d.rating,
+            avatarBg: d.avatarUrl || "from-[#118A36] to-[#7AC143]",
+            featured: isFeatured,
+          },
+          pendingApproval: !isFeatured,
+          demoMode: true,
+          message: "Thank you! Review received in demo mode.",
+        },
+        { status: 201 }
+      );
+    }
   } catch (error) {
     console.error("POST /api/testimonials error:", error);
     return NextResponse.json(

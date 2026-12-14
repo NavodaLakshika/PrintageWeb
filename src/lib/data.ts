@@ -1,5 +1,13 @@
 import { prisma } from "./prisma";
 import { safeJsonParseArray } from "./utils";
+import {
+  DEMO_CATEGORIES,
+  DEMO_PROJECTS,
+  DEMO_PROMOTIONS,
+  DEMO_SERVICES,
+  DEMO_TESTIMONIALS,
+  DEMO_VIDEOS,
+} from "./demo-data";
 
 export interface CategoryDTO {
   id: number;
@@ -133,17 +141,17 @@ export async function getHomePageData() {
       dbConnected: true,
     };
   } catch (error) {
-    console.error("Database fetch error:", error);
+    console.error("Database fetch error (using demo fallback data):", error);
     return {
-      categories: [] as CategoryDTO[],
-      projects: [] as ProjectDTO[],
-      totalProjects: 0,
-      services: [] as ServiceDTO[],
-      totalServices: 0,
-      testimonials: [] as TestimonialDTO[],
-      activePromotion: null as PromotionDTO | null,
-      videos: [] as VideoReelDTO[],
-      totalVideos: 0,
+      categories: DEMO_CATEGORIES,
+      projects: DEMO_PROJECTS,
+      totalProjects: DEMO_PROJECTS.length,
+      services: DEMO_SERVICES,
+      totalServices: DEMO_SERVICES.length,
+      testimonials: DEMO_TESTIMONIALS,
+      activePromotion: DEMO_PROMOTIONS.find((p) => p.active) ?? DEMO_PROMOTIONS[0] ?? null,
+      videos: DEMO_VIDEOS,
+      totalVideos: DEMO_VIDEOS.length,
       dbConnected: false,
     };
   }

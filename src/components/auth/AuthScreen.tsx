@@ -386,7 +386,32 @@ export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps
                 </motion.button>
               </form>
 
-              <p className="mt-6 text-center text-xs text-slate-600">
+              {mode === "login" && (
+                <div className="mt-5 rounded-[5px] border border-[#118A36]/20 bg-[#EBF7E3]/70 px-3.5 py-2.5 text-[11px] text-slate-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase tracking-wider text-[#118A36]">
+                      Demo Login
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail("demo@printage.studio");
+                        setPassword("demo1234");
+                        setError(null);
+                      }}
+                      className="rounded-[5px] bg-[#118A36] px-2.5 py-1 text-[10px] font-bold text-white transition hover:bg-[#0E752C]"
+                    >
+                      Auto-fill
+                    </button>
+                  </div>
+                  <div className="mt-1.5 space-y-0.5 font-mono text-[11px] text-slate-600">
+                    <div>Email: demo@printage.studio</div>
+                    <div>Pass: demo1234</div>
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-5 text-center text-xs text-slate-600">
                 {mode === "login" ? "Don\u2019t have an account? " : "Already have an account? "}
                 <button
                   type="button"

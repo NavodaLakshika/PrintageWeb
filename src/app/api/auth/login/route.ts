@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { DEMO_ADMIN_ACCOUNTS } from "@/lib/demo-data";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -23,28 +24,56 @@ export async function POST(request: Request) {
     const { email, password } = parsed.data;
     const normalizedEmail = email.toLowerCase().trim();
 
-    const user = await prisma.adminUser.findUnique({
-      where: { email: normalizedEmail },
-    });
+    let userPayload: {
+      userId: number;
+      email: string;
+      name: string;
+      role: string;
+    } | null = null;
+    let demoMode = false;
 
-    if (!user) {
-      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    try {
+      const user = await prisma.adminUser.findUnique({
+        where: { email: normalizedEmail },
+      });
+
+      if (user) {
+        const valid = await bcrypt.compare(password, user.passwordHash);
+        if (valid) {
+          userPayload = {
+            userId: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+          };
+        }
+      }
+    } catch (dbErr) {
+      console.warn("Database unavailable during login, checking demo accounts:", dbErr);
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
-      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    // Fallback to built-in demo accounts when DB is offline or user uses demo credentials
+    if (!userPayload) {
+      const demoAccount = DEMO_ADMIN_ACCOUNTS.find(
+        (acc) => acc.email.toLowerCase() === normalizedEmail && acc.password === password
+      );
+      if (demoAccount) {
+        userPayload = {
+          userId: demoAccount.id,
+          email: demoAccount.email,
+          name: demoAccount.name,
+          role: demoAccount.role,
+        };
+        demoMode = true;
+      }
     }
 
-    const userPayload = {
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-    };
+    if (!userPayload) {
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
 
     const token = await createSessionToken(userPayload);
-    const response = NextResponse.json({ user: userPayload });
+    const response = NextResponse.json({ user: userPayload, demoMode });
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",

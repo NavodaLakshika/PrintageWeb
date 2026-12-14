@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { DEMO_VIDEOS } from "@/lib/demo-data";
 
 const createVideoSchema = z.object({
   title: z.string().trim().min(2, "Title is required"),
@@ -57,18 +58,36 @@ export async function GET(request: Request) {
       dbConnected: true,
     });
   } catch (error) {
-    console.error("GET /api/videos error:", error);
-    return NextResponse.json(
-      {
-        videos: [],
-        total: 0,
-        page: 1,
-        limit: 4,
-        totalPages: 1,
-        error: "Failed to load videos",
-      },
-      { status: 500 }
-    );
+    console.error("GET /api/videos error (serving demo videos):", error);
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+    const limitParam = searchParams.get("limit");
+    const limit = limitParam
+      ? Math.min(50, Math.max(1, Number(limitParam) || 4))
+      : 4;
+    const search = (searchParams.get("search") || "").trim().toLowerCase();
+
+    const filtered = DEMO_VIDEOS.filter((v) => {
+      if (!search) return true;
+      return (
+        v.title.toLowerCase().includes(search) ||
+        v.subtitle.toLowerCase().includes(search) ||
+        v.client.toLowerCase().includes(search) ||
+        v.description.toLowerCase().includes(search)
+      );
+    });
+
+    const total = filtered.length;
+    const paged = filtered.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      videos: paged,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      dbConnected: false,
+      demoMode: true,
+    });
   }
 }
 

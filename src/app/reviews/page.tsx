@@ -1,5 +1,6 @@
 import React from "react";
 import { prisma } from "@/lib/prisma";
+import { DEMO_TESTIMONIALS } from "@/lib/demo-data";
 import { Navbar } from "@/components/sections/Navbar";
 import { WriteReviewClient } from "@/components/sections/WriteReviewClient";
 import { Footer } from "@/components/sections/Footer";
@@ -22,7 +23,7 @@ export default async function ReviewsPage() {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
   } catch {
-    publishedReviews = [];
+    publishedReviews = DEMO_TESTIMONIALS;
   }
 
   return (

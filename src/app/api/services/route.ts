@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { safeJsonParseArray, slugify } from "@/lib/utils";
+import { DEMO_SERVICES } from "@/lib/demo-data";
 
 const createServiceSchema = z.object({
   title: z.string().trim().min(2, "Title is required"),
@@ -60,18 +61,38 @@ export async function GET(request: Request) {
       dbConnected: true,
     });
   } catch (error) {
-    console.error("GET /api/services error:", error);
-    return NextResponse.json(
-      {
-        error: "Failed to load services",
-        services: [],
-        total: 0,
-        page: 1,
-        limit: 8,
-        totalPages: 1,
-      },
-      { status: 500 }
-    );
+    console.error("GET /api/services error (serving demo packages):", error);
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+    const limitParam = searchParams.get("limit");
+    const limit = limitParam
+      ? Math.min(50, Math.max(1, Number(limitParam) || 8))
+      : 50;
+    const search = (searchParams.get("search") || "").trim().toLowerCase();
+
+    const filtered = DEMO_SERVICES.filter((s) => {
+      if (!search) return true;
+      return (
+        s.title.toLowerCase().includes(search) ||
+        s.subtitle.toLowerCase().includes(search) ||
+        s.description.toLowerCase().includes(search) ||
+        s.priceFrom.toLowerCase().includes(search) ||
+        s.turnaround.toLowerCase().includes(search) ||
+        s.features.some((f) => f.toLowerCase().includes(search))
+      );
+    });
+
+    const total = filtered.length;
+    const paged = filtered.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      services: paged,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      dbConnected: false,
+      demoMode: true,
+    });
   }
 }
 

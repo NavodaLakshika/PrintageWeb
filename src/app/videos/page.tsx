@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { DEMO_VIDEOS } from "@/lib/demo-data";
 import { Navbar } from "@/components/sections/Navbar";
 import { AllVideosClient } from "@/components/sections/AllVideosClient";
 import { Footer } from "@/components/sections/Footer";
@@ -41,8 +42,8 @@ export default async function VideosPage() {
     videos = list;
     totalVideos = count;
   } catch {
-    videos = [];
-    totalVideos = 0;
+    videos = DEMO_VIDEOS;
+    totalVideos = DEMO_VIDEOS.length;
   }
 
   return (
