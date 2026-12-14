@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, ArrowUpRight, X, Loader2 } from "lucide-react";
 import type { ServiceDTO } from "@/lib/data";
+import { DEMO_SERVICES } from "@/lib/demo-data";
 import { Reveal } from "@/components/animations/Reveal";
 
 interface ServicesSectionProps {
@@ -43,11 +44,12 @@ export function ServicesSection({
   services: initialServices,
   totalServices: initialTotal,
 }: ServicesSectionProps) {
-  const [items, setItems] = useState<ServiceDTO[]>(initialServices);
-  const [total, setTotal] = useState<number>(initialTotal || initialServices.length);
+  const fallbackServices = initialServices.length > 0 ? initialServices : DEMO_SERVICES;
+  const [items, setItems] = useState<ServiceDTO[]>(fallbackServices);
+  const [total, setTotal] = useState<number>(initialTotal || fallbackServices.length);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(
-    Math.max(1, Math.ceil((initialTotal || initialServices.length) / PAGE_SIZE))
+    Math.max(1, Math.ceil((initialTotal || fallbackServices.length) / PAGE_SIZE))
   );
   const [searchInput, setSearchInput] = useState<string>("");
   const [activeSearch, setActiveSearch] = useState<string>("");

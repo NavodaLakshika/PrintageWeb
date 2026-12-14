@@ -281,6 +281,78 @@ export const DEMO_SERVICES: ServiceDTO[] = [
     iconName: "Rocket",
     gradient: "from-[#15803D] via-[#22C55E] to-[#A3E635]",
   },
+  {
+    id: 5,
+    title: "Event & Large-Format Print",
+    slug: "event-large-format-print",
+    subtitle: "Billboards, booths & stage craft",
+    description:
+      "High-impact outdoor hoardings, exhibition stall backdrops, roll-up banners, and wayfinding graphics built to scale crisply.",
+    priceFrom: "$540",
+    turnaround: "3–5 Days",
+    features: [
+      "Billboard & Hoarding Print Masters",
+      "Exhibition Booth & Backdrop Layouts",
+      "Roll-Up Banners, Flags & Standees",
+      "Color-Calibrated Large-Format PDFs",
+    ],
+    iconName: "Layers",
+    gradient: "from-[#0B5D24] via-[#15803D] to-[#7AC143]",
+  },
+  {
+    id: 6,
+    title: "Corporate Stationery Suite",
+    slug: "corporate-stationery-suite",
+    subtitle: "Executive print essentials",
+    description:
+      "Cohesive tactile business cards, letterheads, presentation folders, ID lanyards, and branded envelopes ready for offset press.",
+    priceFrom: "$390",
+    turnaround: "4–6 Days",
+    features: [
+      "Double-Sided Foil / Emboss Business Cards",
+      "Letterheads, Envelopes & Invoice Templates",
+      "Presentation Folder & Pocket Dieline",
+      "Print-Ready CMYK + Bleed Export Pack",
+    ],
+    iconName: "Palette",
+    gradient: "from-[#118A36] via-[#22C55E] to-[#34D399]",
+  },
+  {
+    id: 7,
+    title: "3D Product Packshots",
+    slug: "3d-product-packshots",
+    subtitle: "Photorealistic studio renders",
+    description:
+      "Ultra-crisp 3D renders of bottles, tea tins, cosmetic boxes, and retail hardware for e-commerce stores and launch billboards.",
+    priceFrom: "$790",
+    turnaround: "1 Week",
+    features: [
+      "6 Photorealistic 4K Product Angles",
+      "Custom Studio Lighting & Reflections",
+      "Transparent PNG + Lifestyle Hero Scenes",
+      "360° Turntable Spin Video Option",
+    ],
+    iconName: "Sparkles",
+    gradient: "from-[#0E752C] via-[#118A36] to-[#7AC143]",
+  },
+  {
+    id: 8,
+    title: "Monthly Studio Retainer",
+    slug: "monthly-studio-retainer",
+    subtitle: "Your dedicated design team",
+    description:
+      "Ongoing monthly graphic design, social reels, print updates, and priority turnaround for fast-growing Sri Lankan and global brands.",
+    priceFrom: "$1,890/mo",
+    turnaround: "48h Priority",
+    features: [
+      "Unlimited Design Queue & Revisions",
+      "Monthly Social Posts & Motion Reels",
+      "Print & Packaging Updates Included",
+      "Dedicated Creative Director Slack / WhatsApp",
+    ],
+    iconName: "Rocket",
+    gradient: "from-[#064018] via-[#118A36] to-[#7AC143]",
+  },
 ];
 
 export const DEMO_VIDEOS: VideoReelDTO[] = [
@@ -410,6 +482,28 @@ export const DEMO_TESTIMONIALS: (TestimonialDTO & { featured: boolean })[] = [
       "From logo design to full export packaging dielines, Printage delivered on time with zero print-press issues. Highly recommended!",
     rating: 5,
     avatarBg: "from-[#15803D] to-[#7AC143]",
+    featured: true,
+  },
+  {
+    id: 5,
+    clientName: "Tharushi Wickramasinghe",
+    role: "Marketing Manager",
+    company: "Ella Scenic Suites",
+    quote:
+      "Our resort brochures, signage, and promotional video reel captured the magic of Nine Arch Bridge perfectly. Direct bookings jumped immediately.",
+    rating: 5,
+    avatarBg: "from-[#118A36] to-[#22C55E]",
+    featured: true,
+  },
+  {
+    id: 6,
+    clientName: "Roshan De Silva",
+    role: "Operations Director",
+    company: "Colombo Live Events",
+    quote:
+      "The 3D LED stage visuals and event branding Printage built for our Colombo showcase stole the night. Fast turnaround and super responsive team.",
+    rating: 5,
+    avatarBg: "from-[#0B5D24] to-[#7AC143]",
     featured: true,
   },
 ];

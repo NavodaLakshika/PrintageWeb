@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star, PenLine } from "lucide-react";
 import type { TestimonialDTO } from "@/lib/data";
+import { DEMO_TESTIMONIALS } from "@/lib/demo-data";
 import { Reveal } from "@/components/animations/Reveal";
 
 interface TestimonialsSectionProps {
@@ -12,6 +13,8 @@ interface TestimonialsSectionProps {
 }
 
 export function TestimonialsSection({ testimonials }: TestimonialsSectionProps) {
+  const displayTestimonials =
+    testimonials.length > 0 ? testimonials : DEMO_TESTIMONIALS;
   return (
     <section
       id="testimonials"
@@ -47,14 +50,14 @@ export function TestimonialsSection({ testimonials }: TestimonialsSectionProps) 
         </Reveal>
 
         {/* Review Cards Grid */}
-        {testimonials.length === 0 ? (
+        {displayTestimonials.length === 0 ? (
           <div className="mt-14 rounded-[12px] border border-dashed border-[#118A36]/30 bg-white p-10 text-center text-sm font-medium text-slate-500 shadow-sm">
             No published reviews yet. Click &ldquo;Write a Review&rdquo; above to
             be the first!
           </div>
         ) : (
           <div className="mt-16 grid grid-cols-1 gap-x-7 gap-y-16 md:grid-cols-3">
-            {testimonials.map((t, idx) => {
+            {displayTestimonials.map((t, idx) => {
               const initials = t.clientName
                 .split(" ")
                 .map((n) => n[0])
