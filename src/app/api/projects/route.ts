@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { safeJsonParseArray, slugify } from "@/lib/utils";
+import { DEMO_PROJECTS } from "@/lib/demo-data";
 
 const createProjectSchema = z.object({
   title: z.string().trim().min(2, "Title is required"),
@@ -62,19 +63,35 @@ export async function GET(request: Request) {
       dbConnected: true,
     });
   } catch (error) {
-    console.error("GET /api/projects error:", error);
-    return NextResponse.json(
-      {
-        error: "Failed to load projects from database.",
-        projects: [],
-        total: 0,
-        page: 1,
-        limit: 12,
-        totalPages: 1,
-        dbConnected: false,
-      },
-      { status: 500 }
-    );
+    console.error("GET /api/projects error (serving demo projects):", error);
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+    const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit") || "12") || 12));
+    const category = searchParams.get("category") || "all";
+    const search = (searchParams.get("search") || "").trim().toLowerCase();
+
+    const filtered = DEMO_PROJECTS.filter((p) => {
+      if (category && category !== "all" && p.category.slug !== category) return false;
+      if (!search) return true;
+      return (
+        p.title.toLowerCase().includes(search) ||
+        p.client.toLowerCase().includes(search) ||
+        p.tagline.toLowerCase().includes(search) ||
+        p.description.toLowerCase().includes(search)
+      );
+    });
+
+    const total = filtered.length;
+    const paged = filtered.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      projects: paged,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      dbConnected: false,
+      demoMode: true,
+    });
   }
 }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { DEMO_INQUIRIES } from "@/lib/demo-data";
 
 const inquirySchema = z.object({
   name: z.string().min(2, "Please enter your name"),
@@ -26,11 +27,12 @@ export async function GET() {
     });
     return NextResponse.json({ inquiries, dbConnected: true });
   } catch (error) {
-    console.error("GET /api/inquiries error:", error);
-    return NextResponse.json(
-      { error: "Failed to load inquiries from database.", inquiries: [], dbConnected: false },
-      { status: 500 }
-    );
+    console.error("GET /api/inquiries error (serving demo inquiries):", error);
+    return NextResponse.json({
+      inquiries: DEMO_INQUIRIES,
+      dbConnected: false,
+      demoMode: true,
+    });
   }
 }
 
@@ -45,10 +47,27 @@ export async function POST(request: Request) {
       );
     }
 
-    const created = await prisma.inquiry.create({
-      data: parsed.data,
-    });
-    return NextResponse.json({ inquiry: created, savedToDb: true }, { status: 201 });
+    try {
+      const created = await prisma.inquiry.create({
+        data: parsed.data,
+      });
+      return NextResponse.json({ inquiry: created, savedToDb: true }, { status: 201 });
+    } catch (dbErr) {
+      console.warn("POST /api/inquiries DB unavailable (demo mode):", dbErr);
+      return NextResponse.json(
+        {
+          inquiry: {
+            id: Date.now(),
+            ...parsed.data,
+            status: "NEW",
+            createdAt: new Date().toISOString(),
+          },
+          savedToDb: false,
+          demoMode: true,
+        },
+        { status: 201 }
+      );
+    }
   } catch (error) {
     console.error("POST /api/inquiries error:", error);
     return NextResponse.json(
