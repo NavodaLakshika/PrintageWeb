@@ -23,14 +23,36 @@ export const metadata: Metadata = {
     "Award-caliber graphic design studio specializing in vibrant brand identities, holographic print & packaging, 3D motion graphics, and high-impact creative campaigns.",
 };
 
+// Applied before paint so the first frame already has the correct theme.
+const themeInitScript = `
+(function () {
+  try {
+    var key = "printage-theme";
+    var stored = window.localStorage.getItem(key);
+    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var isDark = stored ? stored === "dark" : prefersDark;
+    var root = document.documentElement;
+    root.classList.toggle("dark", isDark);
+    root.style.colorScheme = isDark ? "dark" : "light";
+  } catch (error) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${syne.variable}`}>
-      <body className="font-sans antialiased bg-[#F1F5F2] text-slate-900 selection:bg-[#118A36]/20">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${plusJakarta.variable} ${syne.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-sans antialiased bg-[#F1F5F2] text-slate-900 selection:bg-[#118A36]/20 dark:bg-[#050D08] dark:text-[#E6EFE8]">
         <SmoothScroll />
         <AmbientCursor />
         {children}

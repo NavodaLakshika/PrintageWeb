@@ -39,13 +39,15 @@ export function BrandLogo({
         xmlns="http://www.w3.org/2000/svg"
         role="img"
         aria-label="printage DIGITAL"
-        className={cn("w-auto", sizes[size])}
+        data-variant={variant}
+        className={cn("brand-logo w-auto", sizes[size])}
       >
         {/* Main lowercase 'printage' wordmark (using dotless 'ı' so we place the exact square accent dot above it) */}
         <text
           x="2"
           y="63"
           fill={mainColor}
+          className="brand-logo-wordmark"
           fontFamily="var(--font-plus-jakarta), 'Arial Black', system-ui, sans-serif"
           fontWeight="900"
           fontSize="68"
@@ -55,7 +57,15 @@ export function BrandLogo({
         </text>
 
         {/* Signature square dot above the 'i' */}
-        <rect x="91" y="7" width="14.5" height="11.5" rx="1.2" fill={accentColor} />
+        <rect
+          x="91"
+          y="7"
+          width="14.5"
+          height="11.5"
+          rx="1.2"
+          fill={accentColor}
+          className="brand-logo-dot"
+        />
 
         {/* Registered trademark symbol ® */}
         <text
@@ -75,6 +85,7 @@ export function BrandLogo({
           x="50"
           y="84"
           fill={subColor}
+          className="brand-logo-sub"
           fontFamily="var(--font-plus-jakarta), system-ui, sans-serif"
           fontWeight="800"
           fontSize="18.5"

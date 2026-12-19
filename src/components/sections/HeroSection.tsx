@@ -286,6 +286,7 @@ export function HeroSection({ projects = [], services = [] }: HeroSectionProps) 
                   height="210"
                   rx="62"
                   fill="#D8F3DC"
+                  className="hero-mint-block"
                 />
 
                 {/* 3. BOTTOM-RIGHT PRINTAGE EMERALD SQUIRCLE (tightly tucked inside the slim curve) */}
@@ -317,6 +318,7 @@ export function HeroSection({ projects = [], services = [] }: HeroSectionProps) 
                   strokeWidth="12"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  className="hero-curve-gap"
                 />
               </motion.svg>
 

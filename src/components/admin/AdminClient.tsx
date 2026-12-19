@@ -41,6 +41,7 @@ import type {
   TestimonialDTO,
 } from "@/lib/data";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { ConfirmModal, type ConfirmVariant } from "@/components/admin/ConfirmModal";
 import {
@@ -1458,6 +1459,8 @@ export function AdminClient({
                 className="w-full rounded-[10px] bg-white py-2 pl-10 pr-4 text-xs font-semibold text-[#0F172A] shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7AC143]"
               />
             </form>
+
+            <ThemeToggle className="h-9 w-9 bg-white/12 text-white transition hover:bg-white/25" />
 
             <button
               type="button"

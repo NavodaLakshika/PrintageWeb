@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Check, Eye, EyeOff } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type { SessionPayload } from "@/lib/auth";
 
 interface AuthScreenProps {
@@ -145,6 +146,25 @@ export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [stageScale, setStageScale] = useState(1);
+
+  // Proportionally scale the entire 3D cube + card stage on shorter/smaller monitors
+  // so small laptops match the exact balanced composition of large monitors.
+  useEffect(() => {
+    const updateScale = () => {
+      if (window.innerWidth < 640) {
+        setStageScale(1);
+        return;
+      }
+      const heightScale = (window.innerHeight - 40) / 840;
+      const widthScale = (window.innerWidth - 32) / 980;
+      const next = Math.min(1, Math.max(0.64, Math.min(heightScale, widthScale)));
+      setStageScale(next);
+    };
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, []);
 
   const switchMode = (next: "login" | "register") => {
     setMode(next);
@@ -205,7 +225,7 @@ export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps
     "w-full border-0 border-b-[1.5px] border-slate-400/80 bg-transparent px-0 pb-2 pt-1 text-sm text-slate-800 placeholder:text-slate-500 transition-colors focus:border-[#118A36] focus:outline-none focus:ring-0";
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#F4F7F5] via-[#E9EFEB] to-[#DCE6DF] px-4 py-10 text-slate-800">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#F4F7F5] via-[#E9EFEB] to-[#DCE6DF] px-4 py-10 text-slate-800 sm:h-screen sm:py-0 dark:from-[#050D08] dark:via-[#07170E] dark:to-[#0A1A10]">
       {/* Soft ambient glow */}
       <div
         aria-hidden
@@ -221,8 +241,23 @@ export function AuthScreen({ onSuccess, redirectTo = "/admin" }: AuthScreenProps
         Back to Printage Website
       </Link>
 
-      {/* Stage: cubes orbit the card */}
-      <div className="relative flex w-full max-w-[980px] items-center justify-center py-16 sm:min-h-[640px]">
+      {/* Theme toggle (top-right, mirrors Back link) */}
+      <div className="absolute right-4 top-4 z-40 sm:right-6 sm:top-6">
+        <ThemeToggle className="border border-[#118A36]/15 bg-white/80 text-[#118A36] shadow-sm backdrop-blur transition hover:bg-white" />
+      </div>
+
+      {/* Stage: cubes orbit the card (scales cleanly on smaller monitors to match large screens) */}
+      <div
+        className="relative flex w-full max-w-[980px] shrink-0 items-center justify-center py-16 sm:min-h-[640px]"
+        style={
+          stageScale < 1
+            ? {
+                transform: `scale(${stageScale})`,
+                transformOrigin: "center center",
+              }
+            : undefined
+        }
+      >
         {/* ---- Cubes BEHIND the card (seen through frosted glass) ---- */}
         <Cube size={120} tone="deep" className="-right-4 top-[4%] sm:hidden" spin={26} float={8} />
         <Cube size={100} tone="brand" className="-left-4 bottom-[4%] sm:hidden" spin={28} float={7} delay={2} reverse />

@@ -9,8 +9,18 @@ import {
   useScroll,
   useMotionValueEvent,
 } from "framer-motion";
-import { Menu, X, ArrowUpRight, Instagram, Facebook, MessageCircle } from "lucide-react";
+import {
+  Menu,
+  X,
+  ArrowUpRight,
+  Instagram,
+  Facebook,
+  MessageCircle,
+  Moon,
+  Sun,
+} from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 const NAV_SOCIALS = [
@@ -169,15 +179,13 @@ export function Navbar() {
                 );
               })}
             </div>
-
-            <Link
-              href="/contact"
-              className="group inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-sm font-bold text-[#118A36] shadow-sm transition-all duration-200 hover:bg-[#EBF7E3]"
-            >
-              Start a Project
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
           </div>
+
+          {/* Compact Dark Mode Toggle matching social icon size (h-7 w-7) */}
+          <ThemeToggle
+            className="h-7 w-7 border border-white/25 bg-white/10 text-white transition hover:bg-white hover:text-[#118A36]"
+            iconClassName="h-3.5 w-3.5"
+          />
 
           {/* Always-Visible Menu Drawer Toggle Button (Desktop + Mobile) */}
           <motion.button
@@ -389,6 +397,14 @@ export function Navbar() {
 
               {/* Drawer Footer Actions */}
               <div className="space-y-2.5 border-t border-slate-100 pt-5">
+                <div className="flex items-center justify-between rounded-full border border-slate-200 bg-[#FAFDFB] px-4 py-2 text-xs font-bold text-slate-700">
+                  <span className="inline-flex items-center gap-2">
+                    <Moon className="h-3.5 w-3.5 text-[#118A36] dark:hidden" />
+                    <Sun className="hidden h-3.5 w-3.5 text-[#118A36] dark:block" />
+                    Dark Mode
+                  </span>
+                  <ThemeToggle className="h-8 w-8 border border-slate-200 bg-white text-[#118A36] shadow-sm hover:border-[#118A36] hover:text-[#118A36]" />
+                </div>
                 <Link
                   href="/contact"
                   onClick={() => setMobileOpen(false)}
